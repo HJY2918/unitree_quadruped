@@ -6,7 +6,7 @@
 #ifndef KEYBOARDINPUT_H
 #define KEYBOARDINPUT_H
 #include <rclcpp/rclcpp.hpp>
-#include <control_input_msgs/msg/inputs.hpp>
+#include <control_input_msgs/msg/inputs.hpp> // 话题通信msg，自动生成的头文件
 #include <termios.h>
 
 
@@ -26,20 +26,20 @@ public:
     KeyboardInput();
 
     ~KeyboardInput() override {
-        tcsetattr(STDIN_FILENO, TCSANOW, &old_tio_);
+        tcsetattr(STDIN_FILENO, TCSANOW, &old_tio_); // 恢复终端设置
     }
 
 private:
-    void timer_callback();
+    void timer_callback(); 
 
-    void check_command(char key);
-    void check_value(char key);
+    void check_command(char key); 
+    void check_value(char key); 
 
-    static bool kbhit();
+    static bool kbhit(); 
 
-    control_input_msgs::msg::Inputs inputs_;
-    rclcpp::Publisher<control_input_msgs::msg::Inputs>::SharedPtr publisher_;
-    rclcpp::TimerBase::SharedPtr timer_;
+    control_input_msgs::msg::Inputs inputs_;    // 话题消息
+    rclcpp::Publisher<control_input_msgs::msg::Inputs>::SharedPtr publisher_; // 话题发布者
+    rclcpp::TimerBase::SharedPtr timer_;        // 定时器
 
     bool just_published_ = false;
     int reset_count_ = 0;

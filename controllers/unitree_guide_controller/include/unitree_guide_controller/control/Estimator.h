@@ -92,6 +92,7 @@ public:
         return gyro_;
     }
 
+    // 当一个函数被标记为 [[nodiscard]]，如果调用这个函数而不处理其返回值，编译器将发出警告。
     [[nodiscard]] Vec3 getGyroGlobal() const {
         return rotation_ * gyro_;
     }

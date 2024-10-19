@@ -37,7 +37,10 @@ rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn Hardwa
         }
     }
 
-    ChannelFactory::Instance()->Init(1, "lo");
+    // // Init(1, "lo") 用于仿真
+    // ChannelFactory::Instance()->Init(1, "lo");
+    // Init(0, "eno1") 用于实物
+    ChannelFactory::Instance()->Init(0, "eno1");
     low_cmd_publisher_ =
             std::make_shared<ChannelPublisher<unitree_go::msg::dds_::LowCmd_> >(
                 TOPIC_LOWCMD);

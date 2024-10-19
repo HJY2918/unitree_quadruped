@@ -16,6 +16,7 @@
 #include "Estimator.h"
 
 struct CtrlComponent {
+    // 命令接口
     std::vector<std::reference_wrapper<hardware_interface::LoanedCommandInterface> >
     joint_torque_command_interface_;
     std::vector<std::reference_wrapper<hardware_interface::LoanedCommandInterface> >
@@ -27,7 +28,7 @@ struct CtrlComponent {
     std::vector<std::reference_wrapper<hardware_interface::LoanedCommandInterface> >
     joint_kd_command_interface_;
 
-
+    // 状态接口
     std::vector<std::reference_wrapper<hardware_interface::LoanedStateInterface> >
     joint_effort_state_interface_;
     std::vector<std::reference_wrapper<hardware_interface::LoanedStateInterface> >
@@ -37,18 +38,24 @@ struct CtrlComponent {
 
     std::vector<std::reference_wrapper<hardware_interface::LoanedStateInterface> >
     imu_state_interface_;
-
+    
+    // 控制输入
     control_input_msgs::msg::Inputs control_inputs_;
     int frequency_{};
-
+    
+    // 机器人模型  std::shared_ptr 智能指针，指向QuadrupedRobot对象
     std::shared_ptr<QuadrupedRobot> robot_model_;
+    // 传感器估计器
     std::shared_ptr<Estimator> estimator_;
 
+    // 平衡控制器
     std::shared_ptr<BalanceCtrl> balance_ctrl_;
+    // 波形生成器
     std::shared_ptr<WaveGenerator> wave_generator_;
 
-    CtrlComponent() = default;
+    CtrlComponent() = default; // 使用默认构造函数
 
+    // 初始化，清空接口
     void clear() {
         joint_torque_command_interface_.clear();
         joint_position_command_interface_.clear();

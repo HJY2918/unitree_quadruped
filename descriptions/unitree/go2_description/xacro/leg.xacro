@@ -4,6 +4,7 @@
 
 	<xacro:include filename="$(find go2_description)/xacro/transmission.xacro"/>
 
+	<!--参数name mirror mirror_dae front_hind front_hind_dae-->
 	<xacro:macro name="leg" params="name mirror mirror_dae front_hind front_hind_dae">
 
 		<joint name="${name}_hip_joint" type="revolute">
@@ -198,6 +199,7 @@
 			<kd value="100.0"/>
 		</gazebo>
 
+		<!--电机传动配置：xacro:leg_transmission 用于定义电机与关节之间的传动机制，以支持控制器的运动。-->
 		<xacro:leg_transmission name="${name}"/>
 	</xacro:macro>
 </robot>

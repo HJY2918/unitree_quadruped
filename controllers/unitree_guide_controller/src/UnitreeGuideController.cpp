@@ -9,6 +9,7 @@
 namespace unitree_guide_controller {
     using config_type = controller_interface::interface_configuration_type;
 
+    //  配置命令接口，定义控制器使用哪些命令接口
     controller_interface::InterfaceConfiguration UnitreeGuideController::command_interface_configuration() const {
         controller_interface::InterfaceConfiguration conf = {config_type::INDIVIDUAL, {}};
 
@@ -26,6 +27,7 @@ namespace unitree_guide_controller {
         return conf;
     }
 
+     //  配置状态接口，定义控制器使用哪些状态接口
     controller_interface::InterfaceConfiguration UnitreeGuideController::state_interface_configuration() const {
         controller_interface::InterfaceConfiguration conf = {config_type::INDIVIDUAL, {}};
 
@@ -43,6 +45,9 @@ namespace unitree_guide_controller {
         return conf;
     }
 
+     // 更新函数，在每个控制循环中调用，用户可以在此处实现控制算法
+    // `time` 参数表示当前的 ROS 时间，`period` 参数表示控制器的更新周期
+    // TODO: 用户需要在此实现控制器的核心控制逻辑
     controller_interface::return_type UnitreeGuideController::
     update(const rclcpp::Time & /*time*/, const rclcpp::Duration & /*period*/) {
         // auto now = std::chrono::steady_clock::now();
@@ -57,12 +62,14 @@ namespace unitree_guide_controller {
             return controller_interface::return_type::OK;
         }
 
+        // 更新模型和波生成器, 更新估计器
         ctrl_comp_.robot_model_->update();
         ctrl_comp_.wave_generator_->update();
         ctrl_comp_.estimator_->update();
 
+        // Finite State Machine，根据当前状态和下一个状态进行状态切换
         if (mode_ == FSMMode::NORMAL) {
-            current_state_->run();
+            current_state_->run(); // FSM中不同状态下的run()函数，用于执行不同的控制逻辑
             next_state_name_ = current_state_->checkChange();
             if (next_state_name_ != current_state_->state_name) {
                 mode_ = FSMMode::CHANGE;
@@ -81,6 +88,8 @@ namespace unitree_guide_controller {
         return controller_interface::return_type::OK;
     }
 
+    // 初始化回调函数，通常在控制器加载时调用
+    // 获取配置文件robot_control.yaml中的参数， 并初始化控制器
     controller_interface::CallbackReturn UnitreeGuideController::on_init() {
         try {
             joint_names_ = auto_declare<std::vector<std::string> >("joints", joint_names_);
@@ -109,6 +118,9 @@ namespace unitree_guide_controller {
         return CallbackReturn::SUCCESS;
     }
 
+    // 配置回调函数，通常在生命周期节点配置状态时调用
+    // 订阅控制输入和机器人描述消息 节点"/control_input" 和 "/robot_description"
+    // ctrl_comp_.wave_generator_ 产生波形的函数
     controller_interface::CallbackReturn UnitreeGuideController::on_configure(
         const rclcpp_lifecycle::State & /*previous_state*/) {
         control_input_subscription_ = get_node()->create_subscription<control_input_msgs::msg::Inputs>(
@@ -134,6 +146,9 @@ namespace unitree_guide_controller {
         return CallbackReturn::SUCCESS;
     }
 
+
+    // 配置回调函数，通常在生命周期节点配置状态时调用
+    // TODO: 用户可以在此处实现控制器配置相关的逻辑
     controller_interface::CallbackReturn
     UnitreeGuideController::on_activate(const rclcpp_lifecycle::State & /*previous_state*/) {
         // clear out vectors in case of restart

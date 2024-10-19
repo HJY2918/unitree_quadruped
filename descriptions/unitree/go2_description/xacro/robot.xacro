@@ -2,13 +2,16 @@
 
 <robot name="go2" xmlns:xacro="http://www.ros.org/wiki/xacro">
 
+    <!--DEBUG 和 GAZEBO：定义了两个参数用于控制调试模式和是否启用Gazebo仿真模块。 -->
     <xacro:arg name="DEBUG" default="false"/>
     <xacro:arg name="GAZEBO" default="false"/>
 
+    <!-- 使用了xacro:include来包含其他xacro文件，例如常量定义、材料定义、腿部定义等。 -->
     <xacro:include filename="$(find go2_description)/xacro/const.xacro"/>
     <xacro:include filename="$(find go2_description)/xacro/materials.xacro"/>
     <xacro:include filename="$(find go2_description)/xacro/leg.xacro"/>
 
+    <!--通过xacro:if和xacro:unless语句来控制是否加载Gazebo仿真配置或ROS 2控制系统配置。-->
     <xacro:if value="$(arg GAZEBO)">
         <xacro:include filename="$(find go2_description)/xacro/gazebo.xacro"/>
     </xacro:if>
@@ -23,6 +26,7 @@
     <!-- Actually, the rotor will rotate and the joint is not fixed. Reduction ratio should be considered. -->
 
     <!-- Debug mode will hung up the robot, use "true" or "false" to switch it. -->
+    <!--如果启用了DEBUG模式，机器人将与世界固定，并且无法移动，这通常用于调试模型的静态状态。-->
     <xacro:if value="$(arg DEBUG)">
         <link name="world"/>
         <joint name="base_static_joint" type="fixed">
@@ -32,6 +36,8 @@
         </joint>
     </xacro:if> 
 
+
+    <!--定义了机器人的基础部件，如base和trunk（主体），以及IMU传感器的安装位置。-->
     <link name="base">
         <visual>
             <origin rpy="0 0 0" xyz="0 0 0"/>
@@ -47,6 +53,7 @@
         <child link="trunk"/>
     </joint>
 
+    <!-- trunk 为机器人模型的各个部分定义了惯性、碰撞和视觉几何信息。 -->
     <link name="trunk">
         <visual>
             <origin rpy="0 0 0" xyz="0 0 0"/>
@@ -124,6 +131,8 @@
         </collision>
     </link>
 -->
+
+    <!--使用了参数化的xacro:leg语句，生成机器人的四条腿（FR, FL, RR, RL），其中包含了镜像参数（mirror）和前后腿参数（front_hind）。-->
     <xacro:leg name="FR" mirror="-1" mirror_dae= "False" front_hind="1"  front_hind_dae="True"  />
     <xacro:leg name="FL" mirror="1"  mirror_dae="True"   front_hind="1"  front_hind_dae="True"  />
     <xacro:leg name="RR" mirror="-1" mirror_dae="False"  front_hind="-1" front_hind_dae="False" />

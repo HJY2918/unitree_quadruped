@@ -19,8 +19,8 @@ enum class FSMStateName {
 };
 
 enum class FSMMode {
-    NORMAL,
-    CHANGE
+    NORMAL, // 0
+    CHANGE  // 1
 };
 
 enum class FrameType {
@@ -29,7 +29,7 @@ enum class FrameType {
     GLOBAL
 };
 
-enum class WaveStatus {
+enum class WaveStatus { 
     STANCE_ALL,
     SWING_ALL,
     WAVE_ALL

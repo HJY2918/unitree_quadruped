@@ -5,12 +5,15 @@
     <xacro:macro name="leg_transmission" params="name">
 
         <transmission name="${name}_hip_tran">
+            <!--每个关节（髋关节、股关节、小腿关节）都有其对应的传动系统，这里使用的是SimpleTransmission类型，表示简单的直接传动-->
             <type>transmission_interface/SimpleTransmission</type>
             <joint name="${name}_hip_joint">
+            <!--hardwareInterface: 定义了电机接口类型，这里使用的是EffortJointInterface，表示关节力矩控制接口。-->
             <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
             </joint>
             <actuator name="${name}_hip_motor">
             <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
+            <!--mechanicalReduction: 设置机械传动比为1，表示电机的输出直接传递到关节，没有齿轮减速。-->
             <mechanicalReduction>1</mechanicalReduction>
             </actuator>
         </transmission>
