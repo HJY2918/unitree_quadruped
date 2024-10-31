@@ -1,0 +1,62 @@
+//
+// Created by biao on 24-9-18.
+//
+
+
+#ifndef WAVEGENERATOR_H
+#define WAVEGENERATOR_H
+#include <chrono>
+#include <mit_controller/common/enumClass.h>
+#include <mit_controller/common/mathTypes.h>
+
+inline long long getSystemTime() {
+    const auto now = std::chrono::system_clock::now();
+    const auto duration = now.time_since_epoch();
+    return std::chrono::duration_cast<std::chrono::microseconds>(duration).count();
+}
+
+class WaveGenerator {
+public:
+    /**
+     * @param period 步态周期
+     * @param st_ratio 触地系数
+     * @param bias 偏移时间b与步态周期T的比值
+     */
+    WaveGenerator(double period, double st_ratio, const Vec4 &bias);
+
+    ~WaveGenerator() = default;
+
+    void update();
+
+    [[nodiscard]] double get_t_stance() const { return period_ * st_ratio_; }
+    [[nodiscard]] double get_t_swing() const { return period_ * (1 - st_ratio_); }
+    [[nodiscard]] double get_t() const { return period_; }
+
+    Vec4 phase_;                // foot phase 足端相位
+    VecInt4 contact_;           // foot contact 接触状态 0-腾空 ，1-触地   
+    WaveStatus status_{};       // Wave Status 
+
+private:
+    /**
+     * Update phase, contact and status based on current time.
+     * @param phase foot phase
+     * @param contact foot contact
+     * @param status Wave Status
+     */
+    void calcWave(Vec4 &phase, VecInt4 &contact, WaveStatus status);
+
+    double period_{};
+    double st_ratio_{}; // stance phase ratio
+    Vec4 bias_;
+
+    Vec4 normal_t_; // normalize time [0,1)
+    Vec4 phase_past_; // foot phase
+    VecInt4 contact_past_; // foot contact
+    VecInt4 switch_status_;
+    WaveStatus status_past_;
+
+    long start_t_{};
+};
+
+
+#endif //WAVEGENERATOR_H

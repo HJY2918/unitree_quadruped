@@ -55,6 +55,10 @@ def generate_launch_description():
                                                       'issacgym'),
                     }],
         output="both",
+        # humble版本必须添加以下参数
+        remappings=[
+            ("~/robot_description", "/robot_description"), # 话题重映射，将本地的 ~/robot_description 话题映射到全局 /robot_description 话题
+        ],
     )
 
     joint_state_publisher = Node(

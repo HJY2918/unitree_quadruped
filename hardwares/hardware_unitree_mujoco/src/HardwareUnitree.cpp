@@ -38,9 +38,11 @@ rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn Hardwa
     }
 
     // // Init(1, "lo") 用于仿真
-    // ChannelFactory::Instance()->Init(1, "lo");
+    ChannelFactory::Instance()->Init(1, "lo");
     // Init(0, "eno1") 用于实物
-    ChannelFactory::Instance()->Init(0, "eno1");
+    // ChannelFactory::Instance()->Init(0, "eno1");
+    
+    
     low_cmd_publisher_ =
             std::make_shared<ChannelPublisher<unitree_go::msg::dds_::LowCmd_> >(
                 TOPIC_LOWCMD);
@@ -150,7 +152,7 @@ return_type HardwareUnitree::read(const rclcpp::Time & /*time*/, const rclcpp::D
 return_type HardwareUnitree::write(const rclcpp::Time & /*time*/, const rclcpp::Duration & /*period*/) {
     // send command
     for (int i(0); i < 12; ++i) {
-        low_cmd_.motor_cmd()[i].mode() = 0x01;
+        low_cmd_.motor_cmd()[i].mode() = 0x01; // motor switch to servo (PMSM) mode
         low_cmd_.motor_cmd()[i].q() = static_cast<float>(joint_position_command_[i]);
         low_cmd_.motor_cmd()[i].dq() = static_cast<float>(joint_velocities_command_[i]);
         low_cmd_.motor_cmd()[i].kp() = static_cast<float>(joint_kp_command_[i]);

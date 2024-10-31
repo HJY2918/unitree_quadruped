@@ -18,26 +18,26 @@
 struct CtrlComponent {
     // 命令接口
     std::vector<std::reference_wrapper<hardware_interface::LoanedCommandInterface> >
-    joint_torque_command_interface_;
+    joint_torque_command_interface_; // 力矩接口
     std::vector<std::reference_wrapper<hardware_interface::LoanedCommandInterface> >
-    joint_position_command_interface_;
+    joint_position_command_interface_; // 位置接口
     std::vector<std::reference_wrapper<hardware_interface::LoanedCommandInterface> >
-    joint_velocity_command_interface_;
+    joint_velocity_command_interface_; // 速度接口
     std::vector<std::reference_wrapper<hardware_interface::LoanedCommandInterface> >
-    joint_kp_command_interface_;
+    joint_kp_command_interface_; // 位置增益接口
     std::vector<std::reference_wrapper<hardware_interface::LoanedCommandInterface> >
-    joint_kd_command_interface_;
+    joint_kd_command_interface_; // 速度增益接口
 
     // 状态接口
     std::vector<std::reference_wrapper<hardware_interface::LoanedStateInterface> >
-    joint_effort_state_interface_;
+    joint_effort_state_interface_; // 力矩状态接口
     std::vector<std::reference_wrapper<hardware_interface::LoanedStateInterface> >
-    joint_position_state_interface_;
+    joint_position_state_interface_; // 位置状态接口
     std::vector<std::reference_wrapper<hardware_interface::LoanedStateInterface> >
-    joint_velocity_state_interface_;
+    joint_velocity_state_interface_; // 速度状态接口
 
     std::vector<std::reference_wrapper<hardware_interface::LoanedStateInterface> >
-    imu_state_interface_;
+    imu_state_interface_; // IMU状态接口
     
     // 控制输入
     control_input_msgs::msg::Inputs control_inputs_;

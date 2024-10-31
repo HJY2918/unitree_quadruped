@@ -82,8 +82,9 @@ void StateBalanceTest::calcTorque() {
 
     // calculate foot force
     const Vec34 pos_feet_2_body_global = estimator_->getFeetPos2Body();
+    // 计算足端力
     const Vec34 force_feet_global = -balance_ctrl_->calF(dd_pcd_, d_wbd_, B2G_Rotation,
-                                                        pos_feet_2_body_global, wave_generator_->contact_);
+                                                        pos_feet_2_body_global, wave_generator_->contact_); 
     const Vec34 force_feet_body = G2B_Rotation * force_feet_global;
 
     std::vector<KDL::JntArray> current_joints = robot_model_->current_joint_pos_;

@@ -6,6 +6,8 @@
 
 #include "unitree_guide_controller/control/CtrlComponent.h"
 
+//FeetEndCal类： 计算当前机器人状态下目标落脚点坐标。
+
 FeetEndCalc::FeetEndCalc(CtrlComponent &ctrl_component) : ctrl_component_(ctrl_component),
                                                           robot_model_(ctrl_component.robot_model_),
                                                           estimator_(ctrl_component.estimator_) {

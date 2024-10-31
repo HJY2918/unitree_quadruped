@@ -47,7 +47,8 @@ private:
      */
     bool checkStepOrNot();
 
-    std::shared_ptr<Estimator> &estimator_;
+    // std::shared_ptr<类> &是一个引用类型的智能指针，，允许你通过引用来操作原始的智能指针，而不是创建新的智能指针副本。
+    std::shared_ptr<Estimator> &estimator_;             
     std::shared_ptr<QuadrupedRobot> &robot_model_;
     std::shared_ptr<BalanceCtrl> &balance_ctrl_;
     std::shared_ptr<WaveGenerator> &wave_generator_;

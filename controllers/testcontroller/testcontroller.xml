@@ -1,8 +1,0 @@
-<library path="testcontroller">
-  <class name="testcontroller/TestController"
-         type="testcontroller::TestController" base_class_type="controller_interface::ChainableControllerInterface">
-  <description>
-    TestController ros2_control controller.
-  </description>
-  </class>
-</library>

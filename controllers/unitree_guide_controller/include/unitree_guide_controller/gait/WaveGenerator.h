@@ -17,6 +17,11 @@ inline long long getSystemTime() {
 
 class WaveGenerator {
 public:
+    /**
+     * @param period 步态周期
+     * @param st_ratio 触地系数
+     * @param bias 偏移时间b与步态周期T的比值
+     */
     WaveGenerator(double period, double st_ratio, const Vec4 &bias);
 
     ~WaveGenerator() = default;
@@ -27,9 +32,9 @@ public:
     [[nodiscard]] double get_t_swing() const { return period_ * (1 - st_ratio_); }
     [[nodiscard]] double get_t() const { return period_; }
 
-    Vec4 phase_;
-    VecInt4 contact_;
-    WaveStatus status_{};
+    Vec4 phase_;                // foot phase 足端相位
+    VecInt4 contact_;           // foot contact 接触状态 0-腾空 ，1-触地   
+    WaveStatus status_{};       // Wave Status 
 
 private:
     /**

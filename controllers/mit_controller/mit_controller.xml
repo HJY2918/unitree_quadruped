@@ -1,6 +1,7 @@
 <library path="mit_controller">
   <class name="mit_controller/MITController"
-         type="mit_controller::MITController" base_class_type="controller_interface::ControllerInterface">
+         type="mit_controller::MITController" 
+         base_class_type="controller_interface::ControllerInterface">
   <description>
     MITController ros2_control controller.
   </description>

@@ -53,12 +53,14 @@ namespace leg_pd_controller {
 
     controller_interface::CallbackReturn LegPdController::on_configure(
         const rclcpp_lifecycle::State & /*previous_state*/) {
+#ifdef ROS2_CONTROL_VERSION_LT_3
+        reference_interfaces_.resize(joint_names_.size() * 5, std::numeric_limits<double>::quiet_NaN());
+#endif
         return CallbackReturn::SUCCESS;
     }
 
     controller_interface::CallbackReturn LegPdController::on_activate(
         const rclcpp_lifecycle::State & /*previous_state*/) {
-
         joint_effort_command_interface_.clear();
         joint_position_state_interface_.clear();
         joint_velocity_state_interface_.clear();
@@ -94,14 +96,16 @@ namespace leg_pd_controller {
             joint_names_.size() != joint_position_state_interface_.size() ||
             joint_names_.size() != joint_velocity_state_interface_.size() ||
             joint_names_.size() != joint_effort_command_interface_.size()) {
-
             std::cout << "joint_names_.size() = " << joint_names_.size() << std::endl;
             std::cout << "joint_effort_command_.size() = " << joint_effort_command_.size() << std::endl;
             std::cout << "joint_kp_command_.size() = " << joint_kp_command_.size() << std::endl;
             std::cout << "joint_position_command_.size() = " << joint_position_command_.size() << std::endl;
-            std::cout << "joint_position_state_interface_.size() = " << joint_position_state_interface_.size() << std::endl;
-            std::cout << "joint_velocity_state_interface_.size() = " << joint_velocity_state_interface_.size() << std::endl;
-            std::cout << "joint_effort_command_interface_.size() = " << joint_effort_command_interface_.size() << std::endl;
+            std::cout << "joint_position_state_interface_.size() = " << joint_position_state_interface_.size() <<
+                    std::endl;
+            std::cout << "joint_velocity_state_interface_.size() = " << joint_velocity_state_interface_.size() <<
+                    std::endl;
+            std::cout << "joint_effort_command_interface_.size() = " << joint_effort_command_interface_.size() <<
+                    std::endl;
 
             throw std::runtime_error("Mismatch in vector sizes in update_and_write_commands");
         }
@@ -126,6 +130,7 @@ namespace leg_pd_controller {
         int ind = 0;
         std::string controller_name = get_node()->get_name();
         for (const auto &joint_name: joint_names_) {
+            std::cout << joint_name << std::endl;
             reference_interfaces.emplace_back(controller_name, joint_name + "/position", &joint_position_command_[ind]);
             reference_interfaces.emplace_back(controller_name, joint_name + "/velocity",
                                               &joint_velocities_command_[ind]);
@@ -138,10 +143,16 @@ namespace leg_pd_controller {
         return reference_interfaces;
     }
 
+#ifdef ROS2_CONTROL_VERSION_LT_3
+    controller_interface::return_type LegPdController::update_reference_from_subscribers() {
+        return controller_interface::return_type::OK;
+    }
+#else
     controller_interface::return_type LegPdController::update_reference_from_subscribers(
         const rclcpp::Time & /*time*/, const rclcpp::Duration & /*period*/) {
         return controller_interface::return_type::OK;
     }
+#endif
 }
 
 #include <pluginlib/class_list_macros.hpp>

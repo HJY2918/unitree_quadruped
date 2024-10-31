@@ -35,16 +35,17 @@ BalanceCtrl::BalanceCtrl(const std::shared_ptr<QuadrupedRobot> &robot) {
     F_prev_.setZero();
 }
 
+// 计算接触力
 Vec34 BalanceCtrl::calF(const Vec3 &ddPcd, const Vec3 &dWbd, const RotMat &rot_matrix,
                         const Vec34 &feet_pos_2_body, const VecInt4 &contact) {
-    calMatrixA(feet_pos_2_body, rot_matrix);
-    calVectorBd(ddPcd, dWbd, rot_matrix);
-    calConstraints(contact);
+    calMatrixA(feet_pos_2_body, rot_matrix); // 计算矩阵A
+    calVectorBd(ddPcd, dWbd, rot_matrix);   // 计算向量bd
+    calConstraints(contact);    // 计算约束矩阵
 
     G_ = A_.transpose() * S_ * A_ + alpha_ * W_ + beta_ * U_;
     g0T_ = -bd_.transpose() * S_ * A_ - beta_ * F_prev_.transpose() * U_;
 
-    solveQP();
+    solveQP();  //  求解二次规划问题
 
     F_prev_ = F_;
     return vec12ToVec34(F_);

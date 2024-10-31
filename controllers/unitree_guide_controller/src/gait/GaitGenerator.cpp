@@ -8,6 +8,8 @@
 
 #include "unitree_guide_controller/control/CtrlComponent.h"
 
+// GaitGenerator类：计算摆线轨迹；
+
 GaitGenerator::GaitGenerator(CtrlComponent &ctrl_component) : wave_generator_(ctrl_component.wave_generator_),
                                                               estimator_(ctrl_component.estimator_),
                                                               feet_end_calc_(ctrl_component) {

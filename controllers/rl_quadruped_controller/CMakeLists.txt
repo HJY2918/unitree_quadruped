@@ -26,6 +26,7 @@ set(dependencies
         realtime_tools
         control_input_msgs
         kdl_parser
+        ament_index_cpp
 )
 
 # find dependencies
@@ -79,6 +80,11 @@ install(
         ARCHIVE DESTINATION lib/${PROJECT_NAME}
         LIBRARY DESTINATION lib/${PROJECT_NAME}
         RUNTIME DESTINATION bin
+)
+
+install(
+        DIRECTORY launch
+        DESTINATION share/${PROJECT_NAME}/
 )
 
 ament_export_dependencies(${dependencies})

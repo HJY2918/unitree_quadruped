@@ -1,9 +1,0 @@
-test_testController:
-  ros__parameters:
-    joints:
-      - joint1
-
-    interface_name: acceleration
-
-    state_joints:
-      - joint1state

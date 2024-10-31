@@ -26,6 +26,7 @@ imu_sensor_broadcaster:
 
 leg_pd_controller:
   ros__parameters:
+    update_rate: 500  # Hz
     joints:
       - FR_hip_joint
       - FR_thigh_joint
@@ -49,6 +50,7 @@ leg_pd_controller:
 
 unitree_guide_controller:
   ros__parameters:
+    update_rate: 500  # Hz
     command_prefix: "leg_pd_controller"
     joints:
       - FR_hip_joint
@@ -100,7 +102,6 @@ unitree_guide_controller:
 rl_quadruped_controller:
   ros__parameters:
     update_rate: 200  # Hz
-    config_folder: "/home/biao/ros2_ws/install/go2_description/share/go2_description/config/issacgym"
     command_prefix: "leg_pd_controller"
     joints:
       - FL_hip_joint

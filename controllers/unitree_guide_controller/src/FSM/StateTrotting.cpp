@@ -6,8 +6,9 @@
 
 #include <unitree_guide_controller/common/mathTools.h>
 
+
 StateTrotting::StateTrotting(CtrlComponent &ctrlComp) : FSMState(FSMStateName::TROTTING, "trotting", ctrlComp),
-                                                        estimator_(ctrlComp.estimator_),
+                                                        estimator_(ctrlComp.estimator_),// CtrlComponent 对象中的 estimator_ 成员（也是一个智能指针）赋值给 StateTrotting 类中的 estimator_ 成员
                                                         robot_model_(ctrlComp.robot_model_),
                                                         balance_ctrl_(ctrlComp.balance_ctrl_),
                                                         wave_generator_(ctrl_comp_.wave_generator_),
@@ -177,7 +178,7 @@ void StateTrotting::calcGain() const {
         if (wave_generator_->contact_(i) == 0) {
             // swing gain
             for (int j = 0; j < 3; j++) {
-                ctrl_comp_.joint_kp_command_interface_[i * 3 + j].get().set_value(3);
+                ctrl_comp_.joint_kp_command_interface_[i * 3 + j].get().set_value(3); // 设置关节的kp增益
                 ctrl_comp_.joint_kd_command_interface_[i * 3 + j].get().set_value(2);
             }
         } else {
