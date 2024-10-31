@@ -8,6 +8,14 @@
 
 ConvexMPCCtrl::ConvexMPCCtrl(const std::shared_ptr<QuadrupedRobot>& robot)
 {
+  /*
+  MPC 优化问题：
+  F* = min sum_(i=0)^{k-1} ||x_{i+1}-x_{i+1,ref}||_{Qi} +||u_i||_{R_i}
+  st.
+      x_{i+1} = A*x_i + B*u_i 
+      C*x_i >= c
+      D*x_i = d
+  */
   mass_ = robot->mass_;  // 机器人质量
 
   alpha_ = 1;
@@ -31,15 +39,7 @@ ConvexMPCCtrl::ConvexMPCCtrl(const std::shared_ptr<QuadrupedRobot>& robot)
 
   Qi_ << 0.25, 0.25, 10.0, 2.0, 2.0, 50.0, 0.1, 0.1, 0.3, 0.2, 0.2, 0.1, 0.0;
   Ri_ << 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3;
-  /*
-  MPC 优化问题：
-  F* = min sum_(i=0)^{k-1} ||x_{i+1}-x_{i+1,ref}||_{Qi} +||u_i||_{R_i}
-  st.
-      x_{i+1} = A*x_i + B*u_i 
-      C*x_i >= c
-      D*x_i = d
-  */
-
+  
   Qi_ = Qi_*alpha_;  // 权重矩阵
   Ri_ = Ri_*beta_;
 
