@@ -9,6 +9,7 @@ This repository contains the ros2-control based controllers for the quadruped ro
 Todo List:
 - [x] [Mujoco Simulation](hardwares/hardware_unitree_mujoco)
 - [x] [Unitree Guide Controller](controllers/unitree_guide_controller)
+- [x] [MIT Convex MPC](controllers/mit_controller)
 - [x] [Gazebo Simulation](descriptions/quadruped_gazebo)
 - [x] [Leg PD Controller](controllers/leg_pd_controller)
 - [x] [Contact Sensor Simulation](https://github.com/legubiao/unitree_mujoco)
