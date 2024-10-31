@@ -20,16 +20,16 @@ StateFreeStand::StateFreeStand(CtrlComponent &ctrl_component) : FSMState(FSMStat
 
 void StateFreeStand::enter() {
     for (int i = 0; i < 12; i++) {
-        ctrl_comp_.joint_kp_command_interface_[i].get().set_value(100);
-        ctrl_comp_.joint_kd_command_interface_[i].get().set_value(5);
+        ctrl_comp_.joint_kp_command_interface_[i].get().set_value(100); // kp = 100
+        ctrl_comp_.joint_kd_command_interface_[i].get().set_value(5);   // kd = 5
     }
 
-    init_joint_pos_ = robot_model_->current_joint_pos_;
-    init_foot_pos_ = robot_model_->getFeet2BPositions();
+    init_joint_pos_ = robot_model_->current_joint_pos_;    // 当前关节角度
+    init_foot_pos_ = robot_model_->getFeet2BPositions();   // 当前足部位置，相对于body的
 
 
-    fr_init_pos_ = init_foot_pos_[0];
-    for (auto &foot_pos: init_foot_pos_) {
+    fr_init_pos_ = init_foot_pos_[0];   // 右前腿初始位置
+    for (auto &foot_pos: init_foot_pos_) {  // 将所有足部位置相对于右前腿位置做平移
         foot_pos.p -= fr_init_pos_.p;
         foot_pos.M = KDL::Rotation::RPY(0, 0, 0);
     }
@@ -57,6 +57,7 @@ FSMStateName StateFreeStand::checkChange() {
     }
 }
 
+// 
 void StateFreeStand::calc_body_target(const float row, const float pitch,
                                       const float yaw, const float height) {
     KDL::Frame fr_2_body_pos;
