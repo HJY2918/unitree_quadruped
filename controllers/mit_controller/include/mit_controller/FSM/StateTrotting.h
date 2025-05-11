@@ -80,7 +80,10 @@ private:
     Mat3 Kpp, Kdp, Kd_w_;
     double kp_w_;
     Mat3 Kp_swing_, Kd_swing_;
+    
+    // limits
     Vec2 v_x_limit_, v_y_limit_, w_yaw_limit_;
+    
 };
 
 

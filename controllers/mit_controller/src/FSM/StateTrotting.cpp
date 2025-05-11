@@ -14,11 +14,13 @@ StateTrotting::StateTrotting(CtrlComponent &ctrlComp) : FSMState(FSMStateName::T
                                                         convex_mpc_ctrl_(ctrlComp.convex_mpc_ctrl_),
                                                         wave_generator_(ctrl_comp_.wave_generator_),
                                                         gait_generator_(ctrlComp) {
-    gait_height_ = 0.08;
+    gait_height_ = 0.1;
+    
     Kpp = Vec3(70, 70, 70).asDiagonal();
     Kdp = Vec3(10, 10, 10).asDiagonal();
     kp_w_ = 780;
     Kd_w_ = Vec3(70, 70, 70).asDiagonal();
+
     Kp_swing_ = Vec3(400, 400, 400).asDiagonal();
     Kd_swing_ = Vec3(10, 10, 10).asDiagonal();
 
@@ -40,6 +42,7 @@ void StateTrotting::enter() {
     ctrl_comp_.control_inputs_.command = 0; // control_input_msgs, commond为0，表示invalid
     gait_generator_.restart();  // 还没仔细看其实现，------------
 }
+
 
 void StateTrotting::run() {
     pos_body_ = estimator_->getPosition();  // Body Position
@@ -142,7 +145,7 @@ void StateTrotting::calcTau() {
                  Kd_w_ * (w_cmd_global_ - estimator_->getGyroGlobal());
 
 
-    // 约束摆动腿的加速度范围，不能太大
+    // 约束加速度范围，不能太大
     dd_pcd(0) = saturation(dd_pcd(0), Vec2(-3, 3));
     dd_pcd(1) = saturation(dd_pcd(1), Vec2(-3, 3));
     dd_pcd(2) = saturation(dd_pcd(2), Vec2(-5, 5));
@@ -153,14 +156,18 @@ void StateTrotting::calcTau() {
 
     // 计算estimated的四条足端相对于body的位置in world frame
     const Vec34 pos_feet_body_global = estimator_->getFeetPos2Body();
+    
+    
     // // 平衡控制器Balance Controller, 计算期望的足端力F*, in global frame
     // Vec34 force_feet_global2 =
     //         -balance_ctrl_->calF(dd_pcd, d_wbd, B2G_RotMat, pos_feet_body_global, wave_generator_->contact_);
     // std::cout << "force_feet_global2: " << force_feet_global2 << std::endl;
+    
+    
     //  MPC控制器
     Vec34 force_feet_global =
             -convex_mpc_ctrl_->calF(x0_,vel_target_, w_cmd_global_, R_yaw, B2G_RotMat, pos_feet_body_global, wave_generator_->contact_, dt_);
-    std::cout << "force_feet_global: " << force_feet_global << std::endl;
+    // std::cout << "force_feet_global: " << force_feet_global << std::endl;
 
     // Get the estimated feet position&velocity in world frame
     Vec34 pos_feet_global = estimator_->getFeetPos();

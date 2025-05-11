@@ -24,6 +24,10 @@ set(CONTROLLER_INCLUDE_DEPENDS
 )
 
 find_package(ament_cmake REQUIRED)
+
+find_package(qpSWIFT REQUIRED) # Ensure qpSWIFT is found
+include_directories(/usr/local/include/qpSWIFT) # Add qpSWIFT include directory, if not found by cmake
+
 find_package(generate_parameter_library REQUIRED)
 foreach(Dependency IN ITEMS ${CONTROLLER_INCLUDE_DEPENDS})
   find_package(${Dependency} REQUIRED)
@@ -50,6 +54,7 @@ add_library(${PROJECT_NAME} SHARED
         src/FSM/StateFreeStand.cpp
         src/FSM/StateBalanceTest.cpp
         src/FSM/StateTrotting.cpp
+        src/FSM/PassiveBalanceTest.cpp
 
         src/robot/QuadrupedRobot.cpp
         src/robot/RobotLeg.cpp
@@ -58,6 +63,7 @@ add_library(${PROJECT_NAME} SHARED
         src/control/Estimator/LowPassFilter.cpp
         src/control/BalanceController/BalanceCtrl.cpp
         src/control/ConvexMPC/ConvexMPCCtrl.cpp
+        src/control/RFMPC/RFMPCCtrl.cpp
 
         src/quadProgpp/Array.cc
         src/quadProgpp/QuadProg++.cc
@@ -75,6 +81,9 @@ target_include_directories(${PROJECT_NAME} PUBLIC
   src)
 # target_link_libraries(MITController MITController_parameters)
 ament_target_dependencies(${PROJECT_NAME} PUBLIC ${CONTROLLER_INCLUDE_DEPENDS})
+target_link_libraries(${PROJECT_NAME} PRIVATE qpSWIFT::qpSWIFT-static)  # Link to qpSWIFT library
+# Or use the shared library
+# target_link_libraries(${PROJECT_NAME} PRIVATE qpSWIFT::qpSWIFT-shared)
 target_compile_definitions(${PROJECT_NAME}  PRIVATE "MITCONTROLLER_BUILDING_DLL")
 
 pluginlib_export_plugin_description_file(

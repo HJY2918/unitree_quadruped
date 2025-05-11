@@ -16,6 +16,7 @@ enum class FSMStateName {
 
     SWINGTEST,
     BALANCETEST,
+    PASSIVEBALANCE,
 };
 
 enum class FSMMode {
