@@ -27,18 +27,26 @@ ros2 launch go1_description visualize.launch.py
 * Unitree Guide Controller
   ```bash
   source ~/ros2_ws/install/setup.bash
-  ros2 launch go1_description unitree_guide.launch.py
+  ros2 launch unitree_guide_controller mujoco.launch.py pkg_description:=go1_description
   ```
 * OCS2 Quadruped Controller
   ```bash
   source ~/ros2_ws/install/setup.bash
-  ros2 launch go1_description ocs2_control.launch.py
+  ros2 launch ocs2_quadruped_controller mujoco.launch.py pkg_description:=go1_description
   ```
 
-### Gazebo Simulator
+### Gazebo Classic 11 (ROS2 Humble)
 
 * Unitree Guide Controller
   ```bash
   source ~/ros2_ws/install/setup.bash
-  ros2 launch go1_description gazebo_unitree_guide.launch.py
+  ros2 launch unitree_guide_controller gazebo_classic.launch.py pkg_description:=go1_description
+  ```
+
+### Gazebo Harmonic (ROS2 Jazzy)
+
+* Unitree Guide Controller
+  ```bash
+  source ~/ros2_ws/install/setup.bash
+  ros2 launch unitree_guide_controller gazebo.launch.py pkg_description:=go1_description
   ```

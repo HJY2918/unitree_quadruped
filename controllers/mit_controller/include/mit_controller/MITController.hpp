@@ -42,6 +42,7 @@
 #include "FSM/StatePassive.h"
 #include "FSM/StateSwingTest.h"
 #include "FSM/StateTrotting.h"
+#include "FSM/PassiveBalanceTest.h"
 
 namespace mit_controller
 {
@@ -56,6 +57,7 @@ struct FSMStateList
 
   std::shared_ptr<StateSwingTest> swingTest;      // 摆腿测试
   std::shared_ptr<StateBalanceTest> balanceTest;  // 平衡测试
+  std::shared_ptr<PassiveBalanceTest> passiveBalance; // 被动平衡测试
 };                                                // 状态机状态列表
 
 class MITController : public controller_interface::ControllerInterface

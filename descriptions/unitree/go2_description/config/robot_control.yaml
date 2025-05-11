@@ -189,8 +189,8 @@ rl_quadruped_controller:
     foot_force_name: "foot_force"
     foot_force_interfaces:
       - FL
-      - RL
       - FR
+      - RL
       - RR
 
     imu_name: "imu_sensor"
@@ -210,7 +210,7 @@ rl_quadruped_controller:
 
 mit_controller:
   ros__parameters:
-    update_rate: 40  # Hz
+    update_rate: 200  # Hz
     joints:
       - FR_hip_joint
       - FR_thigh_joint

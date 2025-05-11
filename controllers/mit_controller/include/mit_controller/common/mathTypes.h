@@ -78,6 +78,7 @@ using MatX = Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic>;
 /************************/
 /****** Functions *******/
 /************************/
+// 将Vec12类型的向量转换为Vec34类型的向量
 inline Vec34 vec12ToVec34(Vec12 vec12) {
   Vec34 vec34;
   for (int i(0); i < 4; ++i) {
@@ -93,5 +94,89 @@ inline Vec12 vec34ToVec12(Vec34 vec34) {
   }
   return vec12;
 }
+
+
+inline Eigen::MatrixXd kron(const Eigen::MatrixXd &A, const Eigen::MatrixXd &B) {
+  // 获取 A 和 B 的大小
+  int ma = A.rows(), na = A.cols();
+  int mb = B.rows(), nb = B.cols();
+  
+  // 结果矩阵的大小是 (ma * mb) x (na * nb)
+  Eigen::MatrixXd K(ma * mb, na * nb);
+  K.setZero();
+  
+  // 使用 Kronecker 积定义计算
+  for (int i = 0; i < ma; ++i) {
+      for (int j = 0; j < na; ++j) {
+          K.block(i * mb, j * nb, mb, nb) = A(i, j) * B;  // 将 A(i,j) 和 B 的积放置在 K 的相应位置
+      }
+  }
+  
+  return K;
+}
+
+
+inline Eigen::MatrixXd N_skew(const Vec3 &v) {
+  Eigen::MatrixXd N(9,3);
+  N.setZero();
+  double d = v(0), e = v(1), f = v(2);
+  N << 0, 0, 0, 
+      e, -d, 0, 
+      f, 0, -d,
+      -e, d, 0,
+      0, 0, 0,
+      0, f, -e,
+      -f, 0, d,
+      0, -f, e,
+      0, 0, 0;
+
+  return N;
+}
+
+
+inline Eigen::VectorXd vec(const Eigen::MatrixXd &A) {
+  return Eigen::Map<const Eigen::VectorXd>(A.data(), A.size());
+}
+
+inline Eigen::Vector3d VeeMap(const Eigen::Matrix3d &A) {
+  Eigen::Vector3d v;
+  v << -A(1, 2), A(0, 2), -A(0, 1);
+  return v;
+}
+
+inline Eigen::Vector3d Log(const Eigen::Matrix3d &R) {
+  Eigen::Vector3d w;
+  double cosValue = R.trace() / 2.0 - 1 / 2.0;
+  if (cosValue > 1.0f) {
+    cosValue = 1.0f;
+  } else if (cosValue < -1.0f) {
+    cosValue = -1.0f;
+  }
+
+  const double angle = acos(cosValue);
+  Eigen::Vector3d v;
+
+  if (fabs(angle) < 1e-5) {
+    v = Vec3(0, 0, 0);
+  } else if (fabs(angle - M_PI) < 1e-5) { // pi附近的特殊情况，感觉有点问题
+      v = angle * Vec3(R(0, 0) + 1, R(0, 1), R(0, 2)) /
+            sqrt(2 * (1 + R(0, 0)));
+  } else {
+      v = angle / (2.0f * sin(angle)) *
+            Vec3(R(2, 1) - R(1, 2), R(0, 2) - R(2, 0), R(1, 0) - R(0, 1));
+  }
+
+  // if (theta != 0) {
+  //   Eigen::Vector3d v = VeeMap(R - R.transpose()) / (2.0 * sin(theta));
+  //   w = v * theta;
+  // } else {
+  //   w = Eigen::Vector3d::Zero();
+  // } 
+  // return w;
+  return v;
+}
+
+
+
 
 #endif  // MATHTYPES_H
