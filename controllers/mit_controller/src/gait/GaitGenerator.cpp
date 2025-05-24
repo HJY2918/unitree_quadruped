@@ -16,9 +16,13 @@ GaitGenerator::GaitGenerator(CtrlComponent &ctrl_component) : wave_generator_(ct
     first_run_ = true;
 }
 
+// 设置步态生成器的目标速度和目标角度
 void GaitGenerator::setGait(Vec2 vxy_goal_global, const double d_yaw_goal, const double gait_height) {
+    // 将目标速度赋值给成员变量vxy_goal_
     vxy_goal_ = std::move(vxy_goal_global);
+    // 将目标角度赋值给成员变量d_yaw_goal_
     d_yaw_goal_ = d_yaw_goal;
+    // 将步态高度赋值给成员变量gait_height_
     gait_height_ = gait_height;
 }
 
@@ -29,7 +33,8 @@ void GaitGenerator::generate(Vec34 &feet_pos, Vec34 &feet_vel) {
     }
 
     for (int i = 0; i < 4; i++) {
-        if (wave_generator_->contact_(i) == 1) {
+        // 如果脚部接触地面
+        if (wave_generator_->contact_(i) == 1) { 
             if (wave_generator_->phase_(i) < 0.5) {
                 // foot contact the ground
                 start_p_.col(i) = estimator_->getFootPos(i);
@@ -39,8 +44,10 @@ void GaitGenerator::generate(Vec34 &feet_pos, Vec34 &feet_vel) {
         } else {
             // foot not contact, swing
             end_p_.col(i) = feet_end_calc_.calcFootPos(i, vxy_goal_, d_yaw_goal_, wave_generator_->phase_(i));
+            // 计算摆线轨迹的脚部位置和速度
             feet_pos.col(i) = getFootPos(i);
             feet_vel.col(i) = getFootVel(i);
+            // 计算Bezeir轨迹的脚部位置和速度，待完善 ....
         }
     }
 }

@@ -8,10 +8,18 @@
 
 ConvexMPCCtrl::ConvexMPCCtrl(const std::shared_ptr<QuadrupedRobot>& robot)
 {
+  /*
+  MPC 优化问题：
+  F* = min sum_(i=0)^{k-1} ||x_{i+1}-x_{i+1,ref}||_{Qi} +||u_i||_{R_i}
+  st.
+      x_{i+1} = A*x_i + B*u_i 
+      C*x_i >= c
+      D*x_i = d
+  */
   mass_ = robot->mass_;  // 机器人质量
 
   alpha_ = 1;
-  beta_ = 1e-8;
+  beta_ = 1e-6;
   g_ << 0, 0, -9.81;
 
   friction_ratio_ = 0.4;  // 摩擦系数mu
@@ -29,17 +37,11 @@ ConvexMPCCtrl::ConvexMPCCtrl(const std::shared_ptr<QuadrupedRobot>& robot)
   pcb_ = Vec3(0.0, 0.0, 0.0);
   Ib_ = Vec3(0.0792, 0.2085, 0.2265).asDiagonal();  // 机器人惯性矩阵,数值哪来的？
 
-  Qi_ << 0.25, 0.25, 10.0, 2.0, 2.0, 50.0, 0.1, 0.1, 0.3, 0.2, 0.2, 0.1, 0.0;
-  Ri_ << 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3;
-  /*
-  MPC 优化问题：
-  F* = min sum_(i=0)^{k-1} ||x_{i+1}-x_{i+1,ref}||_{Qi} +||u_i||_{R_i}
-  st.
-      x_{i+1} = A*x_i + B*u_i 
-      C*x_i >= c
-      D*x_i = d
-  */
-
+  // Qi_ << 0.25, 0.25, 10.0, 2.0, 2.0, 50.0, 0.1, 0.1, 0.3, 0.2, 0.2, 0.1, 0.0;
+  // Ri_ << 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3;
+  Qi_ << 80.0, 80.0, 1.0, 0.0, 0.0, 270.0, 1.0, 1.0, 20.0, 20.0, 20.0, 20.0, 0.0;
+  Ri_ << 10.0, 10.0, 1.0, 10.0, 10.0, 1.0, 10.0, 10.0, 1.0, 10.0, 10.0, 1.0;
+  
   Qi_ = Qi_*alpha_;  // 权重矩阵
   Ri_ = Ri_*beta_;
 
@@ -85,12 +87,14 @@ Vec34 ConvexMPCCtrl::calF(const Vec13 &x0_, const Vec3& dPcd, const Vec3& Wbd, c
   X_ref.setZero();
   for (int16_t i = 0; i < Horizon_; ++i)
   {
-    X_ref.segment(i*13,13) << 0,0,x0_(2)+Wbd(2)*dt_*(i+1),           // 期望rpy
-        x0_(3)+dPcd(0)*dt_*(i+1),x0_(4)+dPcd(1)*dt_*(i+1),x0_(5), //  期望Pcd
+    X_ref.segment(i*13,13) << 0.0,0.0,x0_(2)+Wbd(2)*dt_*(i+1),           // 期望rpy
+        x0_(3)+dPcd(0)*dt_*(i+1),x0_(4)+dPcd(1)*dt_*(i+1),0.25, //  期望Pcd
         Wbd(0),Wbd(1),Wbd(2),                           // 期望Wbd 角速度
-        dPcd(0),dPcd(1),0,                              // 期望dPcd
+        dPcd(0),dPcd(1),0.0,                              // 期望dPcd
         -9.81;
   }
+
+  // std::cout << "height: " << x0_(5) << std::endl;
   // std::cout << "X_ref1: " << X_ref.segment(0,13) << std::endl;
   // std::cout << "X_ref2: " << X_ref.segment(13,13) << std::endl;
 
@@ -101,6 +105,7 @@ Vec34 ConvexMPCCtrl::calF(const Vec13 &x0_, const Vec3& dPcd, const Vec3& Wbd, c
   H_qpoases.setZero();
   fT_qpoases.resize(12 * Horizon_);
   fT_qpoases.setZero();
+
   H_qpoases = 2*(Bqp_.transpose()*Q_*Bqp_ + R_);
   fT_qpoases = 2*(Aqp_*x0_ - X_ref).transpose()*Q_*Bqp_;
   // std::cout << "H_qpoases: " << H_qpoases << std::endl;

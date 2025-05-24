@@ -16,6 +16,7 @@ enum class FSMStateName {
 
     SWINGTEST,
     BALANCETEST,
+    PASSIVEBALANCE,
 };
 
 enum class FSMMode {
@@ -32,7 +33,8 @@ enum class FrameType {
 enum class WaveStatus { 
     STANCE_ALL, // 波形站立
     SWING_ALL,  // 波形摆动
-    WAVE_ALL    // 波形
+    WAVE_ALL,    // 波形
+    STANCE_Passive_Diagonal, // 对角线站立
 };
 
 #endif //ENUMCLASS_H

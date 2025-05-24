@@ -9,6 +9,7 @@ This repository contains the ros2-control based controllers for the quadruped ro
 Todo List:
 - [x] [Mujoco Simulation](hardwares/hardware_unitree_mujoco)
 - [x] [Unitree Guide Controller](controllers/unitree_guide_controller)
+- [x] [MIT Convex MPC](controllers/mit_controller)
 - [x] [Gazebo Simulation](descriptions/quadruped_gazebo)
 - [x] [Leg PD Controller](controllers/leg_pd_controller)
 - [x] [Contact Sensor Simulation](https://github.com/legubiao/unitree_mujoco)
@@ -17,37 +18,112 @@ Todo List:
 - [ ] Fully understand the RL Workflow
 
 
-## Quick Start
+## 1. Quick Start
+
 * rosdep
-```bash
-cd ~/ros2_ws
-rosdep install --from-paths src --ignore-src -r -y
-```
+    ```bash
+    cd ~/ros2_ws
+    rosdep install --from-paths src --ignore-src -r -y
+    ```
 * Compile the package
-```bash
-colcon build --packages-up-to unitree_guide_controller go2_description keyboard_input hardware_unitree_mujoco
-```
+    ```bash
+    colcon build --packages-up-to unitree_guide_controller go2_description keyboard_input 
+    ```
+
+### 1.1 Mujoco Simulator
+
+Please use **C++ Simulation** in this [Mujoco Simulation](https://github.com/legubiao/unitree_mujoco) for more robot models and contact
+sensor.
+
+> **Warning:** CycloneDDS ROS2 RMW may conflict with unitree_sdk2. If you cannot launch unitree mujoco simulation
+> without `sudo`, then you cannot used `unitree_mujoco_hardware`. You can switch to gazebo, or try to solve the conflict
+> by uninstall CycloneDDS ROS2 RMW.
+
+* Compile Unitree Hardware Interfaces
+    ```bash
+    cd ~/ros2_ws
+    colcon build --packages-up-to hardware_unitree_mujoco
+    ```
 * Launch the unitree mujoco go2 simulation
 * Launch the ros2-control
-```bash
-source ~/ros2_ws/install/setup.bash
-ros2 launch go2_description unitree_guide.launch.py
-```
+    ```bash
+    source ~/ros2_ws/install/setup.bash
+    ros2 launch unitree_guide_controller mujoco.launch.py
+    ```
 * Run the keyboard control node
-```bash
-source ~/ros2_ws/install/setup.bash
-ros2 run keyboard_input keyboard_input
-```
-For more details, please refer to the [unitree guide controller](controllers/unitree_guide_controller/) and [go2 description](descriptions/unitree/go2_description/).
+    ```bash
+    source ~/ros2_ws/install/setup.bash
+    ros2 run keyboard_input keyboard_input
+    ```
+
+![mujoco](.images/mujoco.png)
+
+### 1.2 Gazebo Classic Simulator (ROS2 Humble)
+* Install Gazebo Classic
+  ```bash
+  sudo apt-get install ros-humble-gazebo-ros ros-humble-gazebo-ros2-control
+  ```
+* Compile Leg PD Controller
+    ```bash
+    colcon build --packages-up-to leg_pd_controller
+    ```
+* Launch the ros2-control
+    ```bash
+    source ~/ros2_ws/install/setup.bash
+    ros2 launch unitree_guide_controller gazebo_classic.launch.py
+    ```
+* Run the keyboard control node
+    ```bash
+    source ~/ros2_ws/install/setup.bash
+    ros2 run keyboard_input keyboard_input
+    ```
+
+![gazebo classic](.images/gazebo_classic.png)
+
+
+### 1.3 Gazebo Harmonic Simulator (ROS2 Jazzy)
+
+* Install Gazebo
+  ```bash
+  sudo apt-get install ros-jazzy-ros-gz ros-jazzy-gz-ros2-control
+  ```
+
+* Compile Leg PD Controller
+    ```bash
+    colcon build --packages-up-to leg_pd_controller
+    ```
+* Launch the ros2-control
+    ```bash
+    source ~/ros2_ws/install/setup.bash
+    ros2 launch unitree_guide_controller gazebo.launch.py
+    ```
+* Run the keyboard control node
+    ```bash
+    source ~/ros2_ws/install/setup.bash
+    ros2 run keyboard_input keyboard_input
+    ```
+![gazebo](.images/gazebo.png)
+
+For more details, please refer to the [unitree guide controller](controllers/unitree_guide_controller/)
+and [go2 description](descriptions/unitree/go2_description/).
 
 ## Reference
 
 ### Conference Paper
-[1] Liao, Qiayuan, et al. "Walking in narrow spaces: Safety-critical locomotion control for quadrupedal robots with duality-based optimization." In *2023 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)*, pp. 2723-2730. IEEE, 2023.
+
+[1] Liao, Qiayuan, et al. "Walking in narrow spaces: Safety-critical locomotion control for quadrupedal robots with
+duality-based optimization." In *2023 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)*, pp.
+2723-2730. IEEE, 2023.
 
 ### Miscellaneous
-[1] Unitree Robotics. *unitree\_guide: An open source project for controlling the quadruped robot of Unitree Robotics, and it is also the software project accompanying 《四足机器人控制算法--建模、控制与实践》 published by Unitree Robotics*. [Online]. Available: [https://github.com/unitreerobotics/unitree_guide](https://github.com/unitreerobotics/unitree_guide)
 
-[2] Qiayuan Liao. *legged\_control: An open-source NMPC, WBC, state estimation, and sim2real framework for legged robots*. [Online]. Available: [https://github.com/qiayuanl/legged_control](https://github.com/qiayuanl/legged_control)
+[1] Unitree Robotics. *unitree\_guide: An open source project for controlling the quadruped robot of Unitree Robotics,
+and it is also the software project accompanying 《四足机器人控制算法--建模、控制与实践》 published by Unitree
+Robotics*. [Online].
+Available: [https://github.com/unitreerobotics/unitree_guide](https://github.com/unitreerobotics/unitree_guide)
 
-[3] Ziqi Fan. *rl\_sar: Simulation Verification and Physical Deployment of Robot Reinforcement Learning Algorithm.* 2024. Available: [https://github.com/fan-ziqi/rl_sar](https://github.com/fan-ziqi/rl_sar) 
+[2] Qiayuan Liao. *legged\_control: An open-source NMPC, WBC, state estimation, and sim2real framework for legged
+robots*. [Online]. Available: [https://github.com/qiayuanl/legged_control](https://github.com/qiayuanl/legged_control)
+
+[3] Ziqi Fan. *rl\_sar: Simulation Verification and Physical Deployment of Robot Reinforcement Learning Algorithm.*
+2024. Available: [https://github.com/fan-ziqi/rl_sar](https://github.com/fan-ziqi/rl_sar) 

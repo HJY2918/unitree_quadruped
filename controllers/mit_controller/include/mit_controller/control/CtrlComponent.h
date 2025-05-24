@@ -15,6 +15,7 @@
 #include "BalanceController/BalanceCtrl.h"
 #include "Estimator/Estimator.h"
 #include "ConvexMPC/ConvexMPCCtrl.h"
+#include "RFMPC/RFMPCCtrl.h"
 
 struct CtrlComponent {
     // 命令接口
@@ -54,6 +55,9 @@ struct CtrlComponent {
 
     // MPC控制器
     std::shared_ptr<ConvexMPCCtrl> convex_mpc_ctrl_; 
+
+    // RFMPC控制器
+    std::shared_ptr<RFMPCCtrl> rf_mpc_ctrl_;
 
     // 波形生成器
     std::shared_ptr<WaveGenerator> wave_generator_;

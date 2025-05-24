@@ -53,6 +53,8 @@ FSMStateName StateFixedStand::checkChange() {
             return FSMStateName::SWINGTEST;
         case 6:
             return FSMStateName::BALANCETEST;
+        case 7:
+            return FSMStateName::PASSIVEBALANCE; // 新增 被动平衡状态
         default:
             return FSMStateName::FIXEDSTAND;
     }

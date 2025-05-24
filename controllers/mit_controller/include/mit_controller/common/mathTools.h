@@ -39,6 +39,8 @@ inline Mat3 skew(const Vec3 &v) {
     return m;
 }
 
+
+// 这个就是Log函数
 inline Vec3 rotMatToExp(const RotMat &rm) {
     double cosValue = rm.trace() / 2.0 - 1 / 2.0;
     if (cosValue > 1.0f) {
@@ -111,6 +113,35 @@ inline RotMat rotz(const double &theta) {
     RotMat R;
     R << c, -s, 0, s, c, 0, 0, 0, 1;
     return R;
+}
+
+inline RotMat roty(const double &theta) {
+    const double s = std::sin(theta);
+    const double c = std::cos(theta);
+
+    RotMat R;
+    R << c, 0, s, 0, 1, 0, -s, 0, c;
+    return R;
+}
+
+inline RotMat rotx(const double &theta) {
+    const double s = std::sin(theta);
+    const double c = std::cos(theta);
+
+    RotMat R;
+    R << 1, 0, 0, 0, c, -s, 0, s, c;
+    return R;
+}
+
+inline RotMat Exp(const Vec3 &w) {
+    double theta = w.norm();
+    Mat3 w_hat = skew(w);
+    if (theta < 1e-5) {
+      return Eigen::Matrix3d::Identity();
+    } else { 
+      Eigen::Matrix3d R = Eigen::Matrix3d::Identity() + sin(theta) / theta * w_hat + (1 - cos(theta)) / (theta * theta) * w_hat * w_hat;
+      return R;
+    }
 }
 
 #endif //MATHTOOLS_H

@@ -42,6 +42,7 @@
 #include "FSM/StatePassive.h"
 #include "FSM/StateSwingTest.h"
 #include "FSM/StateTrotting.h"
+#include "FSM/PassiveBalanceTest.h"
 
 namespace mit_controller
 {
@@ -56,6 +57,7 @@ struct FSMStateList
 
   std::shared_ptr<StateSwingTest> swingTest;      // 摆腿测试
   std::shared_ptr<StateBalanceTest> balanceTest;  // 平衡测试
+  std::shared_ptr<PassiveBalanceTest> passiveBalance; // 被动平衡测试
 };                                                // 状态机状态列表
 
 class MITController : public controller_interface::ControllerInterface
@@ -108,7 +110,12 @@ protected:
   std::vector<std::string> imu_interface_types_;
   std::string base_name_;
   std::string command_prefix_;
-  
+
+
+  // MPC控制器的Q_factors、Qf_factors、R_factors
+  Eigen::VectorXd Q_factors_;
+  Eigen::VectorXd Qf_factors_;
+  Eigen::VectorXd R_factors_;
   
 
   // // Command subscribers and Controller State publisher

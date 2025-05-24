@@ -33,6 +33,8 @@ void KeyboardInput::timer_callback() {
             inputs_.ly = 0;
             inputs_.rx = 0;
             inputs_.ry = 0;
+            inputs_.roll = 0;
+            inputs_.pitch = 0;
             reset_count_ = 100;  // 重置计数器
         }
         // 发布当前的控制输入消息
@@ -91,6 +93,8 @@ void KeyboardInput::check_command(const char key) {
             inputs_.ly = 0;
             inputs_.rx = 0;
             inputs_.ry = 0;
+            inputs_.roll = 0;
+            inputs_.pitch = 0;
             inputs_.command = 0;
             break;
         default:
@@ -128,6 +132,20 @@ void KeyboardInput::check_value(char key) {
             break;
         case 'j': case 'J':
             inputs_.rx = max<float>(inputs_.rx - sensitivity_right_, -1.0);  // 增加右侧x轴负方向输入
+            break;
+
+        // 控制俯仰和滚转
+        case 't': case 'T':
+            inputs_.roll = min<float>(inputs_.roll + sensitivity_roll_, 1.0);
+            break;
+        case 'g': case 'G':
+            inputs_.roll = max<float>(inputs_.roll - sensitivity_roll_, -1.0);
+            break;
+        case 'f': case 'F':
+            inputs_.pitch = min<float>(inputs_.pitch + sensitivity_pitch_, 1.0);
+            break;
+        case 'h': case 'H':
+            inputs_.pitch = max<float>(inputs_.pitch - sensitivity_pitch_, -1.0);
             break;
         default:
             break;
