@@ -37,7 +37,9 @@ public:
     [[nodiscard]] double get_t() const { return period_; } // 返回设定的步态周期
 
     Vec4 phase_;                // foot phase 足端相位
-    VecInt4 contact_;           // foot contact 接触状态 0-腾空 ，1-触地   
+    VecInt4 contact_;           // foot contact 接触状态 0-腾空 ，1-触地
+    Eigen::MatrixXd calFSMContacts(double dt_, int Horizon_, const WaveStatus status); // 计算接触状态矩阵
+    
     WaveStatus status_{};       // Wave Status 
 
 private:

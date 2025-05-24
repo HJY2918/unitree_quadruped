@@ -54,13 +54,14 @@ private:
     std::shared_ptr<BalanceCtrl> &balance_ctrl_;
     // cMPC控制器
     std::shared_ptr<ConvexMPCCtrl> &convex_mpc_ctrl_;
+    // RFMPC控制器
+    std::shared_ptr<RFMPCCtrl> &rf_mpc_ctrl_;
     std::shared_ptr<WaveGenerator> &wave_generator_;
-
     GaitGenerator gait_generator_;
 
     // Robot State
     Vec3 pos_body_, vel_body_;
-    Vec3 rpy_, w_body_; 
+    Vec3 rpy_, w_global_, w_body_; 
     RotMat B2G_RotMat, G2B_RotMat, R_yaw;
     Vec13 x0_;
 
@@ -72,7 +73,9 @@ private:
     Vec3 w_cmd_global_;
     Vec34 pos_feet_global_goal_, vel_feet_global_goal_;
     RotMat Rd;
-    
+    Vec3 dd_pcd;
+    Vec3 d_wbd;
+    Vec34 force_feet_global;
 
     // Control Parameters
     double gait_height_;
@@ -83,6 +86,16 @@ private:
     
     // limits
     Vec2 v_x_limit_, v_y_limit_, w_yaw_limit_;
+
+     // 轨迹
+     void calcTrajectory(); // 计算轨迹
+     Eigen::VectorXd Xt_;
+     // Eigen::VectorXd Ut_;
+     Eigen::MatrixXd Xd_;
+     Eigen::MatrixXd Ud_;
+
+     // 控制器选择：
+     int  ctrl_mode = 2; // 0: balance_ctrl, 1: cMPC_ctrl, 2: RFMPC_ctrl
     
 };
 

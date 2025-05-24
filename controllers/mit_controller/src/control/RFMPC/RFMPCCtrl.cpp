@@ -10,7 +10,7 @@
 #include "qpSWIFT.h"
 #include "rclcpp/logging.hpp"
 
-RFMPCCtrl::RFMPCCtrl(const std::shared_ptr<QuadrupedRobot>& robot)
+RFMPCCtrl::RFMPCCtrl(const std::shared_ptr<QuadrupedRobot>& robot, Eigen::VectorXd Q_factors_, Eigen::VectorXd Qf_factors_, Eigen::VectorXd R_factors_)
 {
     // if (!robot) {
     //     RCLCPP_ERROR(rclcpp::get_logger("rclcpp"), "Received null pointer for robot!");
@@ -23,13 +23,14 @@ RFMPCCtrl::RFMPCCtrl(const std::shared_ptr<QuadrupedRobot>& robot)
     // }
     mass_ = robot->mass_;  // 机器人质量
 
+    
     decayRate_ = 1.0;
     g_ << 0, 0, -9.81;
     // RCLCPP_INFO(rclcpp::get_logger("rclcpp"), "Set gravity vector g_");
 
     pcb_ = Vec3(0.0, 0.0, 0.0);
     Ib_ = Vec3(0.0792, 0.2085, 0.2265).asDiagonal();  // Go2机器人惯性矩阵
-    mu_ = 0.4;  // 摩擦系数mu
+    mu_ = 0.3;  // 摩擦系数mu
     // RCLCPP_INFO(rclcpp::get_logger("rclcpp"), "Set inertia matrix Ib_");
     // dt_ = dt;
 
@@ -55,27 +56,34 @@ RFMPCCtrl::RFMPCCtrl(const std::shared_ptr<QuadrupedRobot>& robot)
                     0, 0, -1;  // 摩擦系数矩阵
     // RCLCPP_INFO(rclcpp::get_logger("rclcpp"), "Set friction matrix");
     
-    R_.setZero();
-    // Vec3 ri_(0.1, 0.18, 0.08); // create a vector
-    Vec3 ri_(0.05, 0.05, 0.1); // create a vector
-    for (int i = 0; i < 4; i++)
-    {
-        R_.block<3, 3>(i * 3, i * 3) = ri_.asDiagonal();
-    }
-    // std::stringstream R_ss;
-    // R_ss << R_;
+    // R_.setZero();
+    // // Vec3 ri_(0.1, 0.18, 0.08); // create a vector
+    // Vec3 ri_(0.5, 0.5, 1.0); // create a vector
+    // for (int i = 0; i < 4; i++)
+    // {
+    //     R_.block<3, 3>(i * 3, i * 3) = ri_.asDiagonal();
+    // }
+    // // std::stringstream R_ss;
+    // // R_ss << R_;
     
-    // RCLCPP_INFO(rclcpp::get_logger("rclcpp"), "R_: \n%s", R_ss.str().c_str());
-    // std::exit(0);
+    // // RCLCPP_INFO(rclcpp::get_logger("rclcpp"), "R_: \n%s", R_ss.str().c_str());
+    // // std::exit(0);
 
-    Eigen::VectorXd Qi_(12); 
-    Qi_ << 1e1, 1e1, 1e2, 1.0, 1.0, 100.0, 2e3, 1e3, 800.0, 100.0, 40.0, 10.0;
-    Eigen::VectorXd Qfi_(12); 
-    Qfi_ << 1e1, 1.5e1, 2e2, 1.5, 1.0, 100.0, 2e3, 2e3, 800.0, 100.0, 60.0, 10.0;
+    // Eigen::VectorXd Qi_(12); 
+    // Eigen::VectorXd Qfi_(12); 
+    // // Qi_ << 1e4, 1e4, 1e2, 1.0, 1.0, 100.0, 2e3, 1e3, 800.0, 100.0, 40.0, 10.0;
+    // // Qfi_ << 1e4, 1.5e4, 2e2, 1.5, 1.0, 100.0, 2e3, 2e3, 800.0, 100.0, 60.0, 10.0;
+
+    // Qi_ << 10.0, 10.0, 10.0, 2.0, 2.0, 10.0, 8.0, 8.0, 10.0, 4.0, 4.0, 10.0;
+    // Qfi_ << 10.0, 10.0, 10.0, 2.0, 2.0, 10.0, 8.0, 8.0, 10.0, 4.0, 4.0, 10.0;
+
+
     Q_.setZero();
     Qf_.setZero();
-    Q_ = Qi_.asDiagonal();
-    Qf_ = Qfi_.asDiagonal();
+    R_.setZero();
+    Q_ = Q_factors_.asDiagonal();
+    Qf_ = Qf_factors_.asDiagonal();
+    R_ = R_factors_.asDiagonal();
 
     // int contactLegNum = 4; // 假设四条腿都接触地面
     // Vec3 F_support;

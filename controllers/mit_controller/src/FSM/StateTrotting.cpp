@@ -12,6 +12,7 @@ StateTrotting::StateTrotting(CtrlComponent &ctrlComp) : FSMState(FSMStateName::T
                                                         robot_model_(ctrlComp.robot_model_),
                                                         balance_ctrl_(ctrlComp.balance_ctrl_),
                                                         convex_mpc_ctrl_(ctrlComp.convex_mpc_ctrl_),
+                                                        rf_mpc_ctrl_(ctrlComp.rf_mpc_ctrl_),
                                                         wave_generator_(ctrl_comp_.wave_generator_),
                                                         gait_generator_(ctrlComp) {
     gait_height_ = 0.1;
@@ -50,12 +51,34 @@ void StateTrotting::run() {
 
     B2G_RotMat = estimator_->getRotation(); // Body to Global Rotation Matrix 身体相对全局的旋转矩阵
     G2B_RotMat = B2G_RotMat.transpose();
-    // rpy
-    rpy_ = estimator_->getrpy(); // 获取当前姿态角
-    R_yaw = rotz(rpy_(2)); // 获取当前yaw角旋转矩阵
-    w_body_ = estimator_->getGyroGlobal(); // 获取当前角速度
-    // x0_ = Vec13(pc_, rpy_, d_pc, d_wb,g);  初始状态向量
-    x0_ << rpy_, pos_body_, w_body_, vel_body_, -9.81;
+    
+    switch (ctrl_mode)
+    {
+        case 0:
+        {
+            break;
+        }
+        case 1:
+        {
+            // Convex MPC rpy
+            rpy_ = estimator_->getrpy(); // 获取当前姿态角
+            R_yaw = rotz(rpy_(2)); // 获取当前yaw角旋转矩阵
+            w_global_ = estimator_->getGyroGlobal(); // 获取当前角速度
+            // x0_ = Vec13(pc_, rpy_, d_pc, d_wb,g);  初始状态向量
+            x0_ << rpy_, pos_body_, w_global_, vel_body_, -9.81;
+            break;
+        }
+        case 2:
+        {
+            w_body_ = estimator_->getGyro(); // 获取当前角速度
+            break;
+        }
+        default:
+        {
+            break;
+        }
+    }
+    
     
     getUserCmd();  // 获取用户输入的期望速度v_cmd_body_和期望角速度d_yaw_cmd_，《局部坐标系下表示》； 缺陷：只能改变yaw角度，且不能改变高度
     calcCmd();     // 计算期望的速度vel_target_，期望位置pcd_, 和期望的角度w_cmd_global_《全局坐标系下表示》
@@ -63,13 +86,13 @@ void StateTrotting::run() {
     gait_generator_.setGait(vel_target_.segment(0, 2), w_cmd_global_(2), gait_height_); // 设置步态参数，包括速度、角速度、步态高度
     gait_generator_.generate(pos_feet_global_goal_, vel_feet_global_goal_);             // 生成期望的足部位置pos_feet_global_goal_和速度vel_feet_global_goal_
 
-    calcTau(); // 计算期望的力矩， 这里要替换成MPC控制
-    calcQQd(); // 根据足端期望位置和速度计算期望的关节角度q和角速度qd，用于伺服电机控制
+    calcTau(); // 力控：计算期望的力矩， 这里要替换成MPC控制, 
+    calcQQd(); // 位控：根据足端期望位置和速度计算期望的关节角度q和角速度qd，用于伺服电机控制
 
 
     // 判断是否需要摆动腿，根据给定的期望速度进行判断
     if (checkStepOrNot()) {
-        wave_generator_->status_ = WaveStatus::WAVE_ALL;    // 摆动所有腿，根据不太参数交替触底，腾空
+        wave_generator_->status_ = WaveStatus::WAVE_ALL;    // 摆动所有腿，根据步态参数交替触底，腾空
     } else {
         wave_generator_->status_ = WaveStatus::STANCE_ALL; // 站立所有腿，四条腿始终接触地面
     }
@@ -126,7 +149,6 @@ void StateTrotting::calcCmd() {
     Rd = rotz(yaw_cmd_);
     w_cmd_global_(2) = d_yaw_cmd_;
 
-    
 }
 
 void StateTrotting::calcTau() {
@@ -140,8 +162,8 @@ void StateTrotting::calcTau() {
         [ddpc_d] = [Kpp*(pcd-pc)+Kdp*(vc-vc_d)]
         [dwb_d ] = [Kpw*log(Rd*R^T)+Kdw*(wbd-w)]  --- (2)
     */
-    Vec3 dd_pcd = Kpp * pos_error_ + Kdp * vel_error_;
-    Vec3 d_wbd = kp_w_ * rotMatToExp(Rd * G2B_RotMat) +
+    dd_pcd = Kpp * pos_error_ + Kdp * vel_error_;
+    d_wbd = kp_w_ * rotMatToExp(Rd * G2B_RotMat) +
                  Kd_w_ * (w_cmd_global_ - estimator_->getGyroGlobal());
 
 
@@ -157,17 +179,38 @@ void StateTrotting::calcTau() {
     // 计算estimated的四条足端相对于body的位置in world frame
     const Vec34 pos_feet_body_global = estimator_->getFeetPos2Body();
     
-    
-    // // 平衡控制器Balance Controller, 计算期望的足端力F*, in global frame
-    // Vec34 force_feet_global2 =
-    //         -balance_ctrl_->calF(dd_pcd, d_wbd, B2G_RotMat, pos_feet_body_global, wave_generator_->contact_);
-    // std::cout << "force_feet_global2: " << force_feet_global2 << std::endl;
-    
-    
-    //  MPC控制器
-    Vec34 force_feet_global =
+    switch (ctrl_mode)
+    {
+        case 0:
+        {
+            // 平衡控制器Balance Controller, 计算期望的足端力F*, in global frame
+            force_feet_global =
+                    -balance_ctrl_->calF(dd_pcd, d_wbd, B2G_RotMat, pos_feet_body_global, wave_generator_->contact_);
+            break;
+        }
+        case 1:
+        {
+            // cMPC控制器
+            force_feet_global =
             -convex_mpc_ctrl_->calF(x0_,vel_target_, w_cmd_global_, R_yaw, B2G_RotMat, pos_feet_body_global, wave_generator_->contact_, dt_);
-    // std::cout << "force_feet_global: " << force_feet_global << std::endl;
+            break;
+        }
+        case 2:
+        {
+
+            calcTrajectory();
+
+            // force_feet_global 表示地面对机器人的作用力， -force_feet_global 表示机器人对地面的反作用力
+            force_feet_global = - rf_mpc_ctrl_->calF(Xt_, Xd_, Ud_, dt_);
+            break;
+        }
+        default:
+        {
+            force_feet_global.setZero();
+            break;
+        }
+    }
+
 
     // Get the estimated feet position&velocity in world frame
     Vec34 pos_feet_global = estimator_->getFeetPos();
@@ -247,4 +290,94 @@ bool StateTrotting::checkStepOrNot() {
         return true;
     }
     return false;
+}
+
+void StateTrotting::calcTrajectory() {
+    int Horizon = rf_mpc_ctrl_->getHorizon();
+    // Eigen::MatrixXd contacts(4, Horizon);
+    Eigen::MatrixXd contacts(4, Horizon);
+    contacts = wave_generator_->calFSMContacts(dt_, Horizon, wave_generator_->status_); // 计算接触状态
+    VecInt4 contact_i;
+    Vec34 desired_force_feet_global;
+
+    Vec34 r_global = estimator_->getFeetPos2Body(); // 最好给rd
+
+    Xt_.resize(30); // Xt_ 向量大小为 30
+    Xd_.resize(30, Horizon); // Xd_ 向量大小为 30 x Horizon
+    Ud_.resize(12, Horizon); // Ud_ 向量大小为 12 x Horizon
+
+    Xt_.setZero(); // Xt_ 向量初始化为 0
+    Xd_.setZero(); // Xd_ 向量初始化为 0
+    Ud_.setZero(); // Ud_ 向量初始化为 0
+
+    // 填充 Xt_ 向量
+    Xt_.segment(0, 3) = pos_body_;           // pct_ 填充 Xt_ 的前 3 个元素
+    Xt_.segment(3, 3) = vel_body_;           // vct_ 填充 Xt_ 的 3-5 个元素
+    Xt_.segment(6, 9) = Eigen::Map<const Eigen::VectorXd>(B2G_RotMat.data(), 9);  // Rt_（3x3 矩阵）映射为 9 个元素，填充 Xt_ 的 6-14 个元素
+    Xt_.segment(15, 3) = w_body_;      // wt_body_ 填充 Xt_ 的 15-17 个元素
+
+    const Vec34 pos_feet = estimator_->getFeetPos(); // 获取足端位置
+    Xt_.segment(18, 12) = Eigen::Map<const Eigen::VectorXd>(pos_feet.data(), 12);  // 足端位置映射为 12 个元素，填充 Xt_ 的 18-29 个元素
+
+    // 填充 Xd_ 向量
+    Vec3 pcd_i;
+    Vec3 vcd_i;
+    Vec3 ead_i;
+    Vec3 wcd_i;
+    RotMat Rd_i;
+    Vec34 pos_feet_i;
+    for (int i = 0; i < Horizon; i++) {
+        contact_i = contacts.col(i).cast<int>();
+        // 线性运动
+        pcd_i.setZero();
+        vcd_i.setZero();
+        // 角度运动
+        ead_i.setZero();
+        wcd_i.setZero();
+
+        // double accd = 1.0; // 加速度
+        for (int j = 0; j < 3; j++) {
+            if (dt_ * i < vel_target_(j) /  dd_pcd(j)) { // 匀加速运动阶段
+                vcd_i(j) = dd_pcd(j) * dt_ * i; // 参考速度线性增加；
+                pcd_i(j) = 1/2 * dd_pcd(j) * pow(dt_ * i, 2); // 匀加速位置；
+            }
+            else{ // 匀速运动阶段
+                vcd_i(j) = vel_target_(j); // 参考速度保持不变；
+                pcd_i(j) = vel_target_(j) * dt_ * i - 0.5 * vel_target_(j) * vel_target_(j) / dd_pcd(j); // 匀速位置；
+            }
+        }
+
+        // Vec3 d_wd_body_(0,0,0.5);
+        for (int j = 0; j < 3; j++) {
+            wcd_i(j) = d_wbd(j) * dt_ * i;
+            ead_i(j) = 1/2 * d_wbd(j) * pow(dt_ * i, 2);
+            if (ead_i(j) > w_cmd_global_(j))
+            {
+                wcd_i(j) = 0;
+                ead_i(j) = w_cmd_global_(j);
+            }
+        }
+
+        Rd_i = Exp(ead_i);
+
+        // pcd_i = pcd_;
+        // Rd_i = Rd;
+
+        pos_feet_i = pos_feet; // 期望足端位置，其实应该更新的
+        Xd_.block<3, 1>(0, i) = pcd_i;  // pcd_i 填充 Xd_ 的前 3 列
+        Xd_.block<3, 1>(3, i) = vcd_i;  // vcd_i 填充 Xd_ 的 3-5 列
+        Xd_.block<9, 1>(6, i) = Eigen::Map<const Eigen::VectorXd>(Rd_i.data(), 9);  // Rd_i（3x3 矩阵）映射为 9 个元素，填充 Xd_ 的 6-14 列
+        Xd_.block<3, 1>(15, i) = wcd_i;  // wcd_i 填充 Xd_ 的 15-17 列
+        Xd_.block<12, 1>(18, i) = Eigen::Map<const Eigen::VectorXd>(pos_feet_i.data(), 12);  // pos_feet_i（4x3 矩阵）映射为 12 个元素，填充 Xd_ 的 18-29 列       
+        
+        // RF-MPC控制器
+        desired_force_feet_global = balance_ctrl_->calF(dd_pcd, d_wbd, B2G_RotMat,
+            r_global, contact_i); // 计算期望力
+        // 期望力矩
+        for (int j(0); j < 4; ++j)
+        {
+            Ud_.block<3, 1>(3 * j, i) = desired_force_feet_global.col(j); // desired_force_feet_global 填充 Ud_ 的 3-12 列
+        }
+        
+    }
 }

@@ -70,6 +70,8 @@ auto WaveGenerator::update() -> void {
         } else if (status_ == WaveStatus::SWING_ALL && status_past_ == WaveStatus::STANCE_ALL) {
             // 设置contact_past_为0
             contact_past_.setZero();
+        } else if (status_ == WaveStatus::STANCE_Passive_Diagonal){
+            contact_past_ << 0, 1, 1, 0;
         }
     }
 
@@ -97,7 +99,7 @@ auto WaveGenerator::update() -> void {
     }
 }
 
-// 输入参数：相位、接触状态
+// 输入参数：相位、接触状态，波形
 // 输出参数：相位、接触状态
 void WaveGenerator::calcWave(Vec4 &phase, VecInt4 &contact, const WaveStatus status) {
     // 根据状态计算波形
@@ -133,5 +135,54 @@ void WaveGenerator::calcWave(Vec4 &phase, VecInt4 &contact, const WaveStatus sta
             phase << 0.5, 0.5, 0.5, 0.5;
             break;
         }
+        case WaveStatus::STANCE_Passive_Diagonal: {
+            // 对角线脚处于支撑状态
+            contact << 0, 1, 1, 0;
+            phase << 0.5, 0.5, 0.5, 0.5;
+            break;
+        }
     }
+}
+
+Eigen::MatrixXd WaveGenerator::calFSMContacts(double dt_, int Horizon_, const WaveStatus status) {
+    Eigen::MatrixXd contact(4,Horizon_);
+    contact.setZero();
+    switch (status) {
+        case WaveStatus::WAVE_ALL: {
+            // 计算过去的时间，从波形初始化开始到现在的时间
+            const double past_t = static_cast<double>(getSystemTime() - start_t_) * 1e-6;
+            double predict_t = 0;
+            Vec4 foot_t_;
+            for (int i(0); i < Horizon_; i++) {
+                predict_t = past_t + i * dt_;
+                for (int j(0); j < 4; ++j) {
+                    // 计算每个波形的正常时间，从0到1
+                    foot_t_(j) =
+                            fmod(predict_t + period_ - period_ * bias_(j), period_) / period_; // fmod(x,y)取x对y的余数
+                    // 判断波形是否接触
+                    if (foot_t_(j) < st_ratio_) {
+                        contact(j, i) = 1;
+                    } else {
+                        contact(j, i) = 0;
+                    }
+                }
+            }
+            break;
+        }
+        case WaveStatus::SWING_ALL: {
+            contact.setZero();
+            break;
+        }
+        case WaveStatus::STANCE_ALL: {
+            contact.setOnes();
+            break;
+        }
+        case WaveStatus::STANCE_Passive_Diagonal: {
+            for (int i(0); i < Horizon_; i++) {
+                contact.col(i) << 0, 1, 1, 0;
+            }
+            break;
+        }
+    }
+    return contact;
 }

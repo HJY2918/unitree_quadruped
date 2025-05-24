@@ -40,6 +40,20 @@ controller_interface::CallbackReturn MITController::on_init()
     command_prefix_ = auto_declare<std::string>("command_prefix", command_prefix_);
     feet_names_ = auto_declare<std::vector<std::string> >("feet_names", feet_names_);
 
+    // Controller Parameters
+    auto_declare<std::vector<double> >("Q_factors", std::vector<double>(12, 0.0));
+    auto_declare<std::vector<double> >("Qf_factors", std::vector<double>(12, 0.0));
+    auto_declare<std::vector<double> >("R_factors", std::vector<double>(12, 0.0));
+
+    std::vector<double> Qi_vec = get_node()->get_parameter("Q_factors").as_double_array();
+    std::vector<double> Qfi_vec = get_node()->get_parameter("Qf_factors").as_double_array();
+    std::vector<double> ri_vec = get_node()->get_parameter("R_factors").as_double_array();
+
+    Q_factors_ = Eigen::Map<Eigen::VectorXd>(Qi_vec.data(), Qi_vec.size());
+    Qf_factors_ = Eigen::Map<Eigen::VectorXd>(Qfi_vec.data(), Qfi_vec.size());
+    R_factors_ = Eigen::Map<Eigen::VectorXd>(ri_vec.data(), ri_vec.size());
+
+
     get_node()->get_parameter("update_rate", ctrl_comp_.frequency_);
     RCLCPP_INFO(get_node()->get_logger(), "Controller Manager Update Rate: %d Hz", ctrl_comp_.frequency_);
 
@@ -65,6 +79,8 @@ controller_interface::CallbackReturn MITController::on_configure(const rclcpp_li
         ctrl_comp_.control_inputs_.ly = msg->ly;
         ctrl_comp_.control_inputs_.rx = msg->rx;
         ctrl_comp_.control_inputs_.ry = msg->ry;
+        ctrl_comp_.control_inputs_.roll = msg->roll;
+        ctrl_comp_.control_inputs_.pitch = msg->pitch;
       });
   
   robot_description_subscription_ = get_node()->create_subscription<std_msgs::msg::String>(
@@ -73,7 +89,7 @@ controller_interface::CallbackReturn MITController::on_configure(const rclcpp_li
         ctrl_comp_.robot_model_ = std::make_shared<QuadrupedRobot>(ctrl_comp_, msg->data, feet_names_, base_name_);
         ctrl_comp_.balance_ctrl_ = std::make_shared<BalanceCtrl>(ctrl_comp_.robot_model_);
         ctrl_comp_.convex_mpc_ctrl_ = std::make_shared<ConvexMPCCtrl>(ctrl_comp_.robot_model_);
-        ctrl_comp_.rf_mpc_ctrl_ = std::make_shared<RFMPCCtrl>(ctrl_comp_.robot_model_);
+        ctrl_comp_.rf_mpc_ctrl_ = std::make_shared<RFMPCCtrl>(ctrl_comp_.robot_model_, Q_factors_, Qf_factors_, R_factors_);
       });
       
 

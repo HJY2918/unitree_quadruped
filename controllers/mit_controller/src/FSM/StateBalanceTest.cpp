@@ -18,6 +18,10 @@ StateBalanceTest::StateBalanceTest(CtrlComponent &ctrlComp) : FSMState(FSMStateN
     _yMin = -_yMax;
     _zMax = 0.04;
     _zMin = -_zMax;
+    _rollMax = 20 * M_PI / 180;
+    _rollMin = -_rollMax;
+    _pitchMax = 20 * M_PI / 180;
+    _pitchMin = -_pitchMax;
     _yawMax = 20 * M_PI / 180;
     _yawMin = -_yawMax;
 
@@ -40,8 +44,12 @@ void StateBalanceTest::run() {
     pcd_(1) = pcd_init_(1) - invNormalize(ctrl_comp_.control_inputs_.lx, _yMin, _yMax);
     pcd_(2) = pcd_init_(2) + invNormalize(ctrl_comp_.control_inputs_.ry, _zMin, _zMax);
 
+    const float roll = - invNormalize(ctrl_comp_.control_inputs_.roll, _rollMin, _rollMax);  // A D
+    const float pitch = - invNormalize(ctrl_comp_.control_inputs_.pitch, _pitchMin, _pitchMax);  // W S
     const float yaw = - invNormalize(ctrl_comp_.control_inputs_.rx, _yawMin, _yawMax);
-    Rd_ = rotz(yaw) * init_rotation_;
+
+    Rd_ = rotz(yaw) * roty(pitch) * rotx(roll) * init_rotation_;
+    // Rd_ = rotz(yaw) * init_rotation_;
 
     for (int i = 0; i < 12; i++) {
         ctrl_comp_.joint_kp_command_interface_[i].get().set_value(0.8);
