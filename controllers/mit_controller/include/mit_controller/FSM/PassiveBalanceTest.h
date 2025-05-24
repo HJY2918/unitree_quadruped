@@ -6,6 +6,7 @@
 #define PASSIVEBALANCETEST_H
 
 #include "FSMState.h"
+#include <rclcpp/time.hpp>
 
 class PassiveBalanceTest final : public FSMState{
 public:
@@ -26,10 +27,11 @@ private:
     std::shared_ptr<Estimator> &estimator_;             
     std::shared_ptr<QuadrupedRobot> &robot_model_;
     std::shared_ptr<WaveGenerator> &wave_generator_;
-    // RFMPC控制器
-    std::shared_ptr<RFMPCCtrl> &rf_mpc_ctrl_;
     // 平衡控制器
     std::shared_ptr<BalanceCtrl> &balance_ctrl_;
+    // RFMPC控制器
+    std::shared_ptr<RFMPCCtrl> &rf_mpc_ctrl_;
+    
 
     // Robot State
     Vec3 pct_, vct_;
@@ -54,6 +56,7 @@ private:
     // double gait_height_;
     Vec3 pos_error_, vel_error_;
     Mat3 Kpp, Kdp, Kpw, Kdw;
+    Mat3 Kp_swing_, Kd_swing_;
     // Mat3 Kp_swing_, Kd_swing_;
     
 
@@ -72,6 +75,28 @@ private:
     // Eigen::VectorXd Ut_;
     Eigen::MatrixXd Xd_;
     Eigen::MatrixXd Ud_;
+
+
+    // double target_pos_[12] = {
+    //     0.00571868, 0.608813, -1.21763, // -1.21763
+    //     -0.00571868, 0.608813, -1.21763,
+    //     0.00571868, 0.608813, -1.21763,
+    //     -0.00571868, 0.608813, -1.21763
+    // };
+    double target_pos_FL[3] = {
+        0.00571868, 1.29, -2.6
+    };
+    double target_pos_RR[3] = {
+        -0.00571868, 0.84, -2.6
+    };
+
+    double start_pos_FL[3] = {};
+    double start_pos_RR[3] = {};
+    rclcpp::Time start_time_;
+
+    double duration_ = 600; // steps
+    double percent_ = 0; //%
+    double phase = 0.0;
 };
 
 #endif // PASSIVEBALANCETEST_H

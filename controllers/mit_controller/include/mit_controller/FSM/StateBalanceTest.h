@@ -38,6 +38,8 @@ private:
     float _xMax, _xMin;
     float _yMax, _yMin;
     float _zMax, _zMin;
+    float _rollMax, _rollMin;  // 滚动角 绕x轴旋转
+    float _pitchMax, _pitchMin; // 俯仰角 绕y轴旋转
     float _yawMax, _yawMin;
 };
 

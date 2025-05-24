@@ -5,6 +5,7 @@
 #include "mit_controller/FSM/PassiveBalanceTest.h"
 
 #include "mit_controller/common/mathTools.h"
+#include "rclcpp/logging.hpp"
 
 PassiveBalanceTest::PassiveBalanceTest(CtrlComponent &ctrlComp) : FSMState(FSMStateName::PASSIVEBALANCE, "passive balance", ctrlComp),
                                                               estimator_(ctrlComp.estimator_),
@@ -12,7 +13,7 @@ PassiveBalanceTest::PassiveBalanceTest(CtrlComponent &ctrlComp) : FSMState(FSMSt
                                                               wave_generator_(ctrl_comp_.wave_generator_),
                                                               balance_ctrl_(ctrlComp.balance_ctrl_),
                                                               rf_mpc_ctrl_(ctrlComp.rf_mpc_ctrl_) {
-    // TODO: init
+    // TODO: inits
     _xMax = 0.05;
     _xMin = -_xMax;
     _yMax = 0.05;
@@ -30,6 +31,9 @@ PassiveBalanceTest::PassiveBalanceTest(CtrlComponent &ctrlComp) : FSMState(FSMSt
     Kdp = Vec3(25, 25, 25).asDiagonal();
     Kpw = Vec3(200, 200, 200).asDiagonal();
     Kdw = Vec3(30, 30, 30).asDiagonal();
+
+    Kp_swing_ = Vec3(400, 400, 400).asDiagonal();
+    Kd_swing_ = Vec3(10, 10, 10).asDiagonal();
 
     dt_ = 1.0 / ctrl_comp_.frequency_;
 }
@@ -51,24 +55,52 @@ void PassiveBalanceTest::enter() {
     wd_body_.setZero();                 // 期望局部角速度设为0
     wd_global_.setZero();            // 期望角速度设为0
 
+    for (int i = 0; i < 3; i++) {
+        start_pos_FL[i] = ctrl_comp_.joint_position_state_interface_[i].get().get_value();
+        start_pos_RR[i] = ctrl_comp_.joint_position_state_interface_[i + 9].get().get_value();
+    }
+
+    // ctrl_comp_.control_inputs_.command = 0;
+
     wave_generator_->status_ = WaveStatus::STANCE_ALL; // 待修改..
+    // wave_generator_->status_ = WaveStatus::STANCE_Passive_Diagonal;
 }
 
 // 定义PassiveBalanceTest类的run()方法
 void PassiveBalanceTest::run() {
     
-    // TODO: 实现run()方法
+    // 被动站立对角线平衡
+    // const Vec34 pos_feet_ = estimator_->getFeetPos();
+    // pcd_(0) = (pos_feet_(0, 1) + pos_feet_(0, 2)) / 2.0;
+    // pcd_(1) = (pos_feet_(1, 1) + pos_feet_(1, 2)) / 2.0;
+
     pcd_(0) = pcd_init_(0) + invNormalize(ctrl_comp_.control_inputs_.ly, _xMin, _xMax); // W S
     pcd_(1) = pcd_init_(1) - invNormalize(ctrl_comp_.control_inputs_.lx, _yMin, _yMax); // A D
     pcd_(2) = pcd_init_(2) + invNormalize(ctrl_comp_.control_inputs_.ry, _zMin, _zMax); // I K
 
+    const float roll = - invNormalize(ctrl_comp_.control_inputs_.roll, _rollMin, _rollMax);  // A D
+    const float pitch = - invNormalize(ctrl_comp_.control_inputs_.pitch, _pitchMin, _pitchMax);  // W S
     const float yaw = - invNormalize(ctrl_comp_.control_inputs_.rx, _yawMin, _yawMax);  // J L
-    Rd_ = rotz(yaw) * Rd_init_;
+
+    // std::stringstream roll_ss, pitch_ss, yaw_ss;
+    // roll_ss << roll;
+    // pitch_ss << pitch;
+    // yaw_ss << yaw;
+    // RCLCPP_INFO(rclcpp::get_logger("rclcpp"), "roll: %s", roll_ss.str().c_str());
+    // RCLCPP_INFO(rclcpp::get_logger("rclcpp"), "pitch: %s", pitch_ss.str().c_str());
+    // RCLCPP_INFO(rclcpp::get_logger("rclcpp"), "yaw: %s", yaw_ss.str().c_str());
+
+    Rd_ = rotz(yaw) * roty(pitch) * rotx(roll) * Rd_init_;
+    // Rd_ = rotz(yaw) * Rd_init_;
 
     for (int i = 0; i < 12; i++) {
         ctrl_comp_.joint_kp_command_interface_[i].get().set_value(0.8);
         ctrl_comp_.joint_kd_command_interface_[i].get().set_value(0.8);
     }
+
+    // std::stringstream contact_ss;
+    // contact_ss << wave_generator_->contact_;
+    // RCLCPP_INFO(rclcpp::get_logger("rclcpp"), "contact: %s", contact_ss.str().c_str());
 
     calcTorque();
 
@@ -116,20 +148,63 @@ void PassiveBalanceTest::calcTorque() {
     
     calcTrajectory(desired_force_feet_global);
 
-    const Vec34 force_feet_global = rf_mpc_ctrl_->calF(Xt_, Xd_, Ud_, dt_);
-
-
-
     // force_feet_global 表示地面对机器人的作用力， -force_feet_global 表示机器人对地面的反作用力
+    const Vec34 force_feet_global = - rf_mpc_ctrl_->calF(Xt_, Xd_, Ud_, dt_);
+
+    
+    // Get the estimated feet position&velocity in world frame
+    // Vec34 pos_feet_global = estimator_->getFeetPos();
+    // Vec34 vel_feet_global = estimator_->getFeetVel();
+    
+    // 被动站立
+    // percent_ += 1 / duration_;
+    // phase = std::tanh(percent_);
+    // for (int i = 0; i < 3; i++) {
+    //     // FL leg
+    //     ctrl_comp_.joint_position_command_interface_[i].get().set_value(
+    //         phase * target_pos_FL[i] + (1 - phase) * start_pos_FL[i]);
+    //     ctrl_comp_.joint_velocity_command_interface_[i].get().set_value(0);
+    //     ctrl_comp_.joint_torque_command_interface_[i].get().set_value(0);
+    //     ctrl_comp_.joint_kp_command_interface_[i].get().set_value(
+    //         phase * 20.0 + (1 - phase) * 30.0);
+    //     ctrl_comp_.joint_kd_command_interface_[i].get().set_value(3.5);
+
+    //     // RR leg
+    //     ctrl_comp_.joint_position_command_interface_[i + 9].get().set_value
+    //         (phase * target_pos_RR[i] + (1 - phase) * start_pos_RR[i]);
+    //     ctrl_comp_.joint_velocity_command_interface_[i + 9].get().set_value(0);
+    //     ctrl_comp_.joint_torque_command_interface_[i + 9].get().set_value(0);
+    //     ctrl_comp_.joint_kp_command_interface_[i + 9].get().set_value
+    //         (phase * 20.0 + (1 - phase) * 30.0);
+    //     ctrl_comp_.joint_kd_command_interface_[i + 9].get().set_value(3.5);
+    // }
+
+    // if (percent_ >= 0.8)
+    // {
+    //     wave_generator_->status_ = WaveStatus::STANCE_Passive_Diagonal;
+    // }
+
+    // 摆动腿
+    // for (int i(0); i < 4; ++i) {
+    //     if (wave_generator_->contact_(i) == 0) { // swing foot
+    //         force_feet_global.col(i) = 
+    //             Kp_swing_ * (pos_feet_global_goal_.col(i) - pos_feet_global.col(i)) + 
+    //             Kd_swing_ * (vel_feet_global_goal_.col(i) - vel_feet_global.col(i));
+    //     }
+    // }
+
+    
     // G2B_Rotation 表示从全局坐标系到机器人坐标系的方向余弦矩阵
-    const Vec34 force_feet_body = G2B_Rotation * (-force_feet_global); 
+    const Vec34 force_feet_body = G2B_Rotation * force_feet_global; 
     // 计算关节力矩
     std::vector<KDL::JntArray> current_joints = robot_model_->current_joint_pos_;
     for (int i = 0; i < 4; i++) {
-        KDL::JntArray torque = robot_model_->getTorque(force_feet_body.col(i), i);
-        for (int j = 0; j < 3; j++) {
-            ctrl_comp_.joint_torque_command_interface_[i * 3 + j].get().set_value(torque(j));
-            ctrl_comp_.joint_position_command_interface_[i * 3 + j].get().set_value(current_joints[i](j));
+        if (wave_generator_->contact_(i) == 1) { // contact foot
+            KDL::JntArray torque = robot_model_->getTorque(force_feet_body.col(i), i);
+            for (int j = 0; j < 3; j++) {
+                ctrl_comp_.joint_torque_command_interface_[i * 3 + j].get().set_value(torque(j));
+                ctrl_comp_.joint_position_command_interface_[i * 3 + j].get().set_value(current_joints[i](j));
+            }
         }
     }
 }

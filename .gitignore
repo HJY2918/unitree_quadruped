@@ -1,1 +1,6 @@
 .vscode
+install/
+build/
+log/
+src/ocs2_ros2
+src/read_yaml

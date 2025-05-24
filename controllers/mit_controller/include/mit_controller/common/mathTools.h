@@ -115,6 +115,24 @@ inline RotMat rotz(const double &theta) {
     return R;
 }
 
+inline RotMat roty(const double &theta) {
+    const double s = std::sin(theta);
+    const double c = std::cos(theta);
+
+    RotMat R;
+    R << c, 0, s, 0, 1, 0, -s, 0, c;
+    return R;
+}
+
+inline RotMat rotx(const double &theta) {
+    const double s = std::sin(theta);
+    const double c = std::cos(theta);
+
+    RotMat R;
+    R << 1, 0, 0, 0, c, -s, 0, s, c;
+    return R;
+}
+
 inline RotMat Exp(const Vec3 &w) {
     double theta = w.norm();
     Mat3 w_hat = skew(w);

@@ -110,7 +110,12 @@ protected:
   std::vector<std::string> imu_interface_types_;
   std::string base_name_;
   std::string command_prefix_;
-  
+
+
+  // MPC控制器的Q_factors、Qf_factors、R_factors
+  Eigen::VectorXd Q_factors_;
+  Eigen::VectorXd Qf_factors_;
+  Eigen::VectorXd R_factors_;
   
 
   // // Command subscribers and Controller State publisher

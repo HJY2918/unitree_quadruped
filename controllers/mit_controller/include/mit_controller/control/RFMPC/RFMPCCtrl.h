@@ -12,7 +12,7 @@ class QuadrupedRobot;
 class RFMPCCtrl
 {
 public:
-    explicit RFMPCCtrl(const std::shared_ptr<QuadrupedRobot>& robot);
+    explicit RFMPCCtrl(const std::shared_ptr<QuadrupedRobot>& robot, Eigen::VectorXd Q_factors_, Eigen::VectorXd Qf_factors_, Eigen::VectorXd R_factors_);
 
     ~RFMPCCtrl() = default;
     /**
@@ -64,7 +64,7 @@ private:
 
     Eigen::Matrix<double, 6, 3> friction_mat_; // 摩擦系数矩阵
 
-    const int Horizon_ = 7; // MPC窗口大小
+    const int Horizon_ = 20; // MPC窗口大小
     Eigen::Matrix<double, 12, 12> Ad_; // 单刚体离散动力学Ad矩阵
     Eigen::Matrix<double, 12, 12> Bd_; // 单刚体离散动力学Bd矩阵
     Eigen::Matrix<double, 12, 1> d_;
